@@ -11,6 +11,7 @@ import { useToast } from '../../components/useToast';
 import { Badge } from '../../components/ui-kit';
 import Modal from '../../components/Modal';
 import StickerExportModal from '../../components/StickerExportModal';
+import StickerBulkExportModal from '../../components/StickerBulkExportModal';
 import { useAdminSync } from '../../contexts/useAdminSync';
 
 const PAGE_SIZE = 24;
@@ -257,6 +258,9 @@ export const AdminQrInventory = () => {
   /* Exportar sticker */
   const [stickerExportOpen, setStickerExportOpen] = useState(false);
   const [stickerExportQr, setStickerExportQr] = useState(null);
+
+  /* Exportar stickers en lote (PDF personalizado) */
+  const [stickerBulkExportOpen, setStickerBulkExportOpen] = useState(false);
 
   /* Diseños disponibles para asignar por lote a la selección */
   const [designs, setDesigns] = useState([]);
@@ -950,6 +954,22 @@ export const AdminQrInventory = () => {
 
             <Sep />
 
+            <button
+              type="button"
+              onClick={() => {
+                const picked = [...selected.values()];
+                if (picked.length === 0) return;
+                setStickerBulkExportOpen(true);
+              }}
+              disabled={busyAny || selected.size === 0}
+              className={`${barBtn} border border-emerald-300/40 bg-emerald-900/40 text-emerald-200 hover:bg-emerald-900/70`}
+            >
+              <QrCode size={13} aria-hidden="true" />
+              <span className="hidden sm:inline ml-1">Stickers PDF{selected.size ? ` (${selected.size})` : ''}</span>
+            </button>
+
+            <Sep />
+
             {/* Asignar diseño a la selección en lote */}
             {!designsLoading && designs.length > 0 && (
               <div className="flex items-center gap-1.5">
@@ -1243,6 +1263,13 @@ export const AdminQrInventory = () => {
         isOpen={stickerExportOpen}
         onClose={() => setStickerExportOpen(false)}
         qr={stickerExportQr}
+      />
+
+      {/* ───────── Exportar stickers en lote (PDF) ───────── */}
+      <StickerBulkExportModal
+        isOpen={stickerBulkExportOpen}
+        onClose={() => setStickerBulkExportOpen(false)}
+        qrs={[...selected.values()]}
       />
     </div>
   );
