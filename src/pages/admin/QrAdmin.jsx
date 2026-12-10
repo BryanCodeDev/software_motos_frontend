@@ -255,6 +255,9 @@ export const AdminQrInventory = () => {
   const [rowBusy, setRowBusy] = useState(null); // { id, action }
   const [deleteTarget, setDeleteTarget] = useState(null); // lista de QR a eliminar
 
+  /* Estado de la última exportación para mostrar resumen */
+  const [lastExport, setLastExport] = useState(null); // { format, count, fileName, ok }
+
   /* Exportar sticker */
   const [stickerExportOpen, setStickerExportOpen] = useState(false);
   const [stickerExportQr, setStickerExportQr] = useState(null);
@@ -698,6 +701,7 @@ export const AdminQrInventory = () => {
   const exportAs = async (format) => {
     if (!selected.size) return;
     setExportBusy(true);
+    setLastExport(null);
     try {
       const params = new URLSearchParams({
         ids: [...selected.keys()].join(','),
@@ -706,10 +710,13 @@ export const AdminQrInventory = () => {
         width_mm: stickerWidth || '',
         height_mm: stickerHeight || '',
       });
-      await downloadBlob(`/admin/qrs/export/${format}?${params.toString()}`, `stickers-${stickerSize || '5x5'}mm-${format}`);
+      const fileName = `stickers-${stickerSize || '5x5'}mm-${format}`;
+      await downloadBlob(`/admin/qrs/export/${format}?${params.toString()}`, fileName);
+      setLastExport({ format, count: selected.size, fileName, ok: true });
       toast.success(`${selected.size} QR exportados a ${format.toUpperCase()}`);
       clearSelection();
     } catch (e) {
+      setLastExport({ format, count: selected.size, fileName: null, ok: false, error: e?.response?.data?.error || 'No se pudo exportar' });
       toast.error(e?.response?.data?.error || 'No se pudo exportar');
     } finally {
       setExportBusy(false);
@@ -1025,6 +1032,32 @@ export const AdminQrInventory = () => {
               <span className="hidden sm:inline ml-1">Eliminar{deletable.length ? ` (${deletable.length})` : ''}</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {/* ───────── Resumen de exportación ───────── */}
+      {lastExport && (
+        <div className={`rounded-xl border p-4 flex items-center gap-3 ${
+          lastExport.ok ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60'
+        }`}>
+          {lastExport.ok ? <CheckCircle2 size={18} className="text-emerald-600 flex-none" aria-hidden="true" /> : <AlertTriangle size={18} className="text-rose-600 flex-none" aria-hidden="true" />}
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-neutral-900">
+              {lastExport.ok ? 'Exportación completada' : 'Exportación fallida'}
+            </p>
+            <p className="text-xs text-text-secondary">
+              {lastExport.count} QR • {lastExport.format.toUpperCase()}{lastExport.fileName ? ` • ${lastExport.fileName}` : ''}{lastExport.error ? ` — ${lastExport.error}` : ''}
+            </p>
+          </div>
+          {!lastExport.ok && lastExport.error && (
+            <button
+              type="button"
+              onClick={() => setLastExport(null)}
+              className="text-xs text-rose-600 hover:text-rose-800 underline underline-offset-4"
+            >
+              Descartar
+            </button>
+          )}
         </div>
       )}
 
