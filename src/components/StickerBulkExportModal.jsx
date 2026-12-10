@@ -36,7 +36,7 @@ const loadImage = (src) => {
   });
 };
 
-export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
+export const StickerBulkExportModal = ({ isOpen, onClose, qrs, format = 'png' }) => {
   const toast = useToast();
   const [selectedDesignId, setSelectedDesignId] = useState(1);
   const [step, setStep] = useState('summary');
@@ -135,8 +135,46 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
     setBusy(true);
     setError(null);
     revokeAll();
-    const results = [];
+
+    if (format === 'pdf') {
+      try {
+        const ids = designGroups.flatMap((g) => g.qrs.map((q) => q.id)).join(',');
+        const params = new URLSearchParams({
+          ids,
+          format: 'pdf',
+          design_id: selectedDesignId,
+          quantity: totalQrs,
+        });
+        const res = await api.get(`/admin/qrs/export/pdf?${params.toString()}`, { responseType: 'blob' });
+        const blob = res.data;
+        const url = URL.createObjectURL(blob);
+        setDownloadUrls([url]);
+        setStep('result');
+        toast.success(`${totalQrs} QR exportados a PDF con diseño`);
+      } catch (err) {
+        let msg = 'No se pudo generar el PDF';
+        try {
+          const data = err.response?.data;
+          if (data instanceof Blob) {
+            const text = await data.text();
+            const json = JSON.parse(text);
+            msg = json.error || msg;
+          } else if (data && data.error) {
+            msg = data.error;
+          } else if (err.message) {
+            msg = err.message;
+          }
+        } catch { /* ignore */ }
+        setError(msg);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    // PNG: generar en frontend con canvas
     try {
+      const results = [];
       for (const group of designGroups) {
         const designId = selectedDesignId;
         for (const qr of group.qrs) {
@@ -152,7 +190,7 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
     } finally {
       setBusy(false);
     }
-  }, [designGroups, selectedDesignId, composeSticker, revokeAll]);
+  }, [designGroups, selectedDesignId, format, composeSticker, revokeAll, totalQrs]);
 
   const downloadOne = (url, fileName) => {
     const link = document.createElement('a');
@@ -163,7 +201,7 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
     link.remove();
   };
 
-  const downloadAll = () => {
+  const downloadAllPng = () => {
     if (previews.length === 0) return;
     setBusy(true);
     try {
@@ -173,7 +211,7 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
           if (i === previews.length - 1) {
             setBusy(false);
             setStep('result');
-            setDownloadUrls([...Array(previews.length)].map(() => ''));
+            setDownloadUrls([]);
           }
         }, i * 150);
       });
@@ -209,7 +247,7 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
                 {busy ? 'Generando…' : 'Generar stickers'}
               </button>
             )}
-            {step === 'preview' && (
+            {step === 'preview' && format === 'png' && (
               <>
                 <button
                   type="button"
@@ -221,7 +259,7 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={downloadAll}
+                  onClick={downloadAllPng}
                   disabled={busy || previews.length === 0}
                   className="btn-primary px-6 py-2.5 text-sm"
                 >
@@ -232,12 +270,28 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
             )}
             {step === 'result' && (
               <>
-                <p className="text-xs text-text-secondary">
-                  Cada sticker se ha descargado como PNG individual.
-                </p>
+                {format === 'pdf' && (
+                  <>
+                    <button
+                      type="button"
+                      key="download-pdf"
+                      type="button"
+                      onClick={() => downloadOne(downloadUrls[0], `TUQR_TE_CUIDA_Stickers_diseno-${selectedDesignId}.pdf`)}
+                      disabled={busy || downloadUrls.length === 0}
+                      className="btn-primary px-6 py-2.5 text-sm"
+                    >
+                      <Download size={16} aria-hidden="true" /> Descargar PDF
+                    </button>
+                  </>
+                )}
+                {format === 'png' && (
+                  <p className="text-xs text-text-secondary">
+                    Cada sticker se ha descargado como PNG individual.
+                  </p>
+                )}
                 <button
                   type="button"
-                  onClick={() => { setStep('summary'); setDownloadUrls([]); }}
+                  onClick={() => { setStep('summary'); setDownloadUrls([]); setPreviews([]); }}
                   className="btn-ghost px-4 py-2.5 text-sm"
                 >
                   Nueva exportación
@@ -333,7 +387,7 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
           </div>
         )}
 
-        {step === 'preview' && (
+        {step === 'preview' && format === 'png' && (
           <div className="space-y-5">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-neutral-900">Vista previa de stickers</h3>
@@ -383,26 +437,8 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
               <QrCode size={48} className="mx-auto text-emerald-600" aria-hidden="true" />
               <h3 className="mt-4 text-sm font-semibold text-neutral-900">Exportación generada</h3>
               <p className="text-xs text-text-secondary">
-                {previews.length} sticker{previews.length !== 1 ? 's' : ''} listos para descargar.
+                {totalQrs} sticker{totalQrs !== 1 ? 's' : ''} listos para descargar.
               </p>
-            </div>
-
-            <div className="rounded-xl border border-border bg-white p-5">
-              <h4 className="text-sm font-semibold text-neutral-900 mb-3">Descargar stickers</h4>
-              <p className="text-xs text-text-secondary mb-4">
-                Cada sticker se generó como PNG individual. Descárgalos desde la vista previa o haz clic abajo para descargar todos.
-              </p>
-              <button
-                type="button"
-                onClick={() => downloadAll()}
-                disabled={busy || previews.length === 0}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors bg-white hover:bg-brand-50 border-brand-300/40 hover:border-brand-500"
-              >
-                <Download size={16} aria-hidden="true" />
-                <span className="flex-1 text-left text-sm font-medium text-neutral-900">
-                  Descargar todo ({previews.length} stickers)
-                </span>
-              </button>
             </div>
           </div>
         )}

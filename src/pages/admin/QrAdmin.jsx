@@ -713,18 +713,7 @@ export const AdminQrInventory = () => {
       });
       if (stickerWidth) params.set('width_mm', stickerWidth);
       if (stickerHeight) params.set('height_mm', stickerHeight);
-      if (format === 'pdf' && stickerDesignId) {
-        const design = designs.find((d) => d.id === stickerDesignId);
-        if (design) {
-          params.set('design_id', stickerDesignId);
-          if (design.image_url) {
-            const fullUrl = design.image_url.startsWith('http')
-              ? design.image_url
-              : `${window.location.origin}${design.image_url}`;
-            params.set('design_image_url', fullUrl);
-          }
-        }
-      }
+      if (format === 'pdf' && stickerDesignId) params.set('design_id', stickerDesignId);
       const fileName = `stickers-${stickerSize || '5x5'}mm-${format}`;
       await downloadBlob(`/admin/qrs/export/${format}?${params.toString()}`, fileName);
       setLastExport({ format, count: selected.size, fileName, ok: true });
@@ -991,7 +980,6 @@ export const AdminQrInventory = () => {
                   aria-label="Diseño para PDF"
                   className="input !py-2 !px-2 !text-xs sm:!text-sm bg-white border border-brand-200 text-brand-700 focus:ring-brand-500"
                 >
-                  <option value="">Sin diseño</option>
                   {designs.map((d) => (
                     <option key={d.id} value={d.id}>{d.name}</option>
                   ))}
@@ -1000,13 +988,9 @@ export const AdminQrInventory = () => {
               <button
                 type="button"
                 onClick={() => {
-                  if (stickerFormat === 'png') {
-                    const picked = [...selected.values()];
-                    if (picked.length === 0) return;
-                    setStickerBulkExportOpen(true);
-                  } else {
-                    exportAs('pdf');
-                  }
+                  const picked = [...selected.values()];
+                  if (picked.length === 0) return;
+                  setStickerBulkExportOpen(true);
                 }}
                 disabled={busyAny || selected.size === 0}
                 className={`${barBtn} border border-emerald-300/40 bg-emerald-900/40 text-emerald-200 hover:bg-emerald-900/70`}
@@ -1017,33 +1001,6 @@ export const AdminQrInventory = () => {
             </div>
 
             <Sep />
-
-            {/* Asignar diseño a la selección en lote */}
-            {!designsLoading && designs.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <select
-                  value={bulkDesignId ?? ''}
-                  onChange={(e) => setBulkDesignId(e.target.value === '' ? null : Number(e.target.value))}
-                  disabled={bulkBusy === 'design'}
-                  aria-label="Diseño para lote"
-                  className="input !py-2 !px-2 !text-xs sm:!text-sm bg-white border border-brand-200 text-brand-700 focus:ring-brand-500"
-                >
-                  <option value="">Sin diseño</option>
-                  {designs.map((d) => (
-                    <option key={d.id} value={d.id}>{d.name}</option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={doSetDesign}
-                  disabled={busyAny || !designs.length || bulkDesignId === undefined}
-                  className={`${barBtn} border border-brand-300/40 bg-brand-900/40 text-brand-200 hover:bg-brand-900/70`}
-                >
-                  {bulkBusy === 'design' ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Layers size={13} aria-hidden="true" />}
-                  <span className="hidden sm:inline ml-1">Asignar diseño{bulkDesignId ? ` (${selected.size})` : ''}</span>
-                </button>
-              </div>
-            )}
 
             <Sep />
 
@@ -1334,6 +1291,7 @@ export const AdminQrInventory = () => {
         isOpen={stickerBulkExportOpen}
         onClose={() => setStickerBulkExportOpen(false)}
         qrs={[...selected.values()]}
+        format={stickerFormat}
       />
     </div>
   );
