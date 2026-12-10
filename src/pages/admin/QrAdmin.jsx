@@ -273,6 +273,8 @@ export const AdminQrInventory = () => {
   /* Parámetros de impresión de stickers de vinilo */
   const [stickerSize, setStickerSize] = useState('5x5');
   const [stickerWidth, setStickerWidth] = useState('');
+  const [stickerFormat, setStickerFormat] = useState('pdf');
+  const [stickerDesignId, setStickerDesignId] = useState(null);
   const [stickerHeight, setStickerHeight] = useState('');
 
   /* Crear */
@@ -707,9 +709,22 @@ export const AdminQrInventory = () => {
         ids: [...selected.keys()].join(','),
         format,
         size: stickerSize || '5x5',
-        width_mm: stickerWidth || '',
-        height_mm: stickerHeight || '',
+        quantity: selected.size,
       });
+      if (stickerWidth) params.set('width_mm', stickerWidth);
+      if (stickerHeight) params.set('height_mm', stickerHeight);
+      if (format === 'pdf' && stickerDesignId) {
+        const design = designs.find((d) => d.id === stickerDesignId);
+        if (design) {
+          params.set('design_id', stickerDesignId);
+          if (design.image_url) {
+            const fullUrl = design.image_url.startsWith('http')
+              ? design.image_url
+              : `${window.location.origin}${design.image_url}`;
+            params.set('design_image_url', fullUrl);
+          }
+        }
+      }
       const fileName = `stickers-${stickerSize || '5x5'}mm-${format}`;
       await downloadBlob(`/admin/qrs/export/${format}?${params.toString()}`, fileName);
       setLastExport({ format, count: selected.size, fileName, ok: true });
@@ -954,26 +969,52 @@ export const AdminQrInventory = () => {
               <Download size={13} aria-hidden="true" />
               <span className="hidden sm:inline ml-1">ZIP</span>
             </button>
-            <button type="button" onClick={() => exportAs('pdf')} disabled={busyAny} className={`${barBtn} bg-white text-brand-700 hover:bg-brand-50`}>
-              {exportBusy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Printer size={13} aria-hidden="true" />}
-              <span className="hidden sm:inline ml-1">PDF</span>
-            </button>
 
             <Sep />
 
-            <button
-              type="button"
-              onClick={() => {
-                const picked = [...selected.values()];
-                if (picked.length === 0) return;
-                setStickerBulkExportOpen(true);
-              }}
-              disabled={busyAny || selected.size === 0}
-              className={`${barBtn} border border-emerald-300/40 bg-emerald-900/40 text-emerald-200 hover:bg-emerald-900/70`}
-            >
-              <QrCode size={13} aria-hidden="true" />
-              <span className="hidden sm:inline ml-1">Stickers PDF{selected.size ? ` (${selected.size})` : ''}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <select
+                value={stickerFormat}
+                onChange={(e) => setStickerFormat(e.target.value)}
+                disabled={busyAny || selected.size === 0}
+                aria-label="Formato de sticker"
+                className="input !py-2 !px-2 !text-xs sm:!text-sm bg-white border border-brand-200 text-brand-700 focus:ring-brand-500"
+              >
+                <option value="pdf">PDF</option>
+                <option value="png">PNG</option>
+              </select>
+              {stickerFormat === 'pdf' && designs.length > 0 && (
+                <select
+                  value={stickerDesignId ?? ''}
+                  onChange={(e) => setStickerDesignId(e.target.value === '' ? null : Number(e.target.value))}
+                  disabled={busyAny || selected.size === 0}
+                  aria-label="Diseño para PDF"
+                  className="input !py-2 !px-2 !text-xs sm:!text-sm bg-white border border-brand-200 text-brand-700 focus:ring-brand-500"
+                >
+                  <option value="">Sin diseño</option>
+                  {designs.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (stickerFormat === 'png') {
+                    const picked = [...selected.values()];
+                    if (picked.length === 0) return;
+                    setStickerBulkExportOpen(true);
+                  } else {
+                    exportAs('pdf');
+                  }
+                }}
+                disabled={busyAny || selected.size === 0}
+                className={`${barBtn} border border-emerald-300/40 bg-emerald-900/40 text-emerald-200 hover:bg-emerald-900/70`}
+              >
+                <QrCode size={13} aria-hidden="true" />
+                <span className="hidden sm:inline ml-1">Stickers{selected.size ? ` (${selected.size})` : ''}</span>
+              </button>
+            </div>
 
             <Sep />
 
@@ -1000,16 +1041,6 @@ export const AdminQrInventory = () => {
                 >
                   {bulkBusy === 'design' ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Layers size={13} aria-hidden="true" />}
                   <span className="hidden sm:inline ml-1">Asignar diseño{bulkDesignId ? ` (${selected.size})` : ''}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={doSetDesignAndExportPdf}
-                  disabled={busyAny || !designs.length || bulkDesignId === undefined}
-                  className={`${barBtn} border border-brand-400/50 bg-brand-900/60 text-brand-100 hover:bg-brand-700`}
-                >
-                  {bulkBusy === 'design' ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Printer size={13} aria-hidden="true" />}
-                  <span className="hidden sm:inline ml-1">Diseño + PDF{bulkDesignId ? ` (${selected.size})` : ''}</span>
                 </button>
               </div>
             )}
