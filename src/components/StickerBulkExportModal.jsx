@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Download, Loader2, QrCode, Zip, ChevronLeft, ArrowRight } from 'lucide-react';
-import api from '../../api/client';
+import api from '../api/client';
 import Modal from './Modal';
 import { useToast } from './useToast';
 
