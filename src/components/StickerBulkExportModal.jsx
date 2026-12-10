@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { Download, Loader2, QrCode, Zip, ChevronLeft, ArrowRight } from 'lucide-react';
+import { Download, Loader2, QrCode, Archive, ChevronLeft, ArrowRight } from 'lucide-react';
 import api from '../api/client';
 import Modal from './Modal';
 import { useToast } from './useToast';
@@ -368,7 +368,7 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
                     disabled={busy}
                     className="btn-outline px-6 py-2.5 text-sm"
                   >
-                    <Zip size={16} aria-hidden="true" /> Descargar todos (ZIP)
+                    <Archive size={16} aria-hidden="true" /> Descargar todos (ZIP)
                   </button>
                 )}
                 <button
@@ -734,7 +734,7 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs }) => {
                         busy ? 'opacity-60 cursor-not-allowed' : 'bg-white hover:bg-brand-50 border-brand-300/40 hover:border-brand-500'
                       }`}
                     >
-                      {isZip ? <Zip size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
+                      {isZip ? <Archive size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
                       <span className="flex-1 text-left text-sm font-medium text-neutral-900">
                         {isZip ? `Todos los diseños (${designGroups.length} PDFs)` : `${designGroups[0]?.design_name || 'Stickers'}`}
                       </span>
