@@ -1,133 +1,35 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import QRCode from 'qrcode';
-import { Download, Image as ImageIcon, Loader2, QrCode, X } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import Modal from './Modal';
-import { Button } from './ui';
+import StickerPicker from './StickerPicker';
+import { composeSticker } from '../utils/composeSticker';
+import { DEFAULT_STICKER, stickerLabel } from '../config/stickerDesigns';
 
-const STICKER_COUNT = 6;
-const PUBLIC_PATH = (n) => `/img/sticker-${n}.webp`;
-
-const stickerConfigurations = {
-  1: { image: PUBLIC_PATH(1), qrPosition: { x: 0.5048, y: 0.3054, width: 0.3628, height: 0.3270 } },
-  2: { image: PUBLIC_PATH(2), qrPosition: { x: 0.5024, y: 0.3174, width: 0.3397, height: 0.3110 } },
-  3: { image: PUBLIC_PATH(3), qrPosition: { x: 0.2480, y: 0.2839, width: 0.5040, height: 0.3740 } },
-  4: { image: PUBLIC_PATH(4), qrPosition: { x: 0.5096, y: 0.3278, width: 0.3397, height: 0.3190 } },
-  5: { image: PUBLIC_PATH(5), qrPosition: { x: 0.2911, y: 0.2871, width: 0.4179, height: 0.3772 } },
-  6: { image: PUBLIC_PATH(6), qrPosition: { x: 0.3600, y: 0.5520, width: 0.2550, height: 0.2570 } },
-};
-
-const DESIGN_COLORS = {
-  1: '#f0fdf4',
-  2: '#eff6ff',
-  3: '#fdf2f8',
-  4: '#fffbeb',
-  5: '#fce7f3',
-  6: '#fefce8',
-};
-
+/** Exportar UN sticker (PNG) con el diseño y color elegidos. */
 export const StickerExportModal = ({ isOpen, onClose, qr }) => {
-  const [selectedId, setSelectedId] = useState(1);
+  const [sel, setSel] = useState(DEFAULT_STICKER);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [resolution, setResolution] = useState('—');
-  const prevPreviewUrl = useRef(null);
+  const prevUrl = useRef(null);
 
-  const publicUrl = useMemo(
-    () => (qr ? `${window.location.origin}/e/${encodeURIComponent(qr.value)}` : null),
-    [qr]
-  );
-
-  const revoke = useCallback((url) => {
-    if (url && url.startsWith('blob:')) window.URL.revokeObjectURL(url);
-  }, []);
-
-  const loadImage = useCallback((src) => {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error(`No se pudo cargar ${src}`));
-      img.src = src;
-    });
-  }, []);
-
-  const compose = useCallback(async (designId) => {
-    if (!qr) return null;
-    const config = stickerConfigurations[designId];
-    if (!config) return null;
-
-    let stickerImg;
-    let W = 800;
-    let H = 600;
-    let hasTemplate = false;
-
-    try {
-      stickerImg = await loadImage(config.image);
-      W = stickerImg.naturalWidth || 800;
-      H = stickerImg.naturalHeight || 600;
-      hasTemplate = true;
-    } catch {
-      hasTemplate = false;
-    }
-
-    let qrImg;
-    try {
-      if (!publicUrl) throw new Error('Código QR no disponible');
-      const dataUrl = await QRCode.toDataURL(publicUrl, { width: 1024, margin: 2 });
-      qrImg = await loadImage(dataUrl);
-    } catch (err) {
-      throw new Error(`No se pudo generar el código QR: ${err?.message || err}`);
-    }
-
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const g = canvas.getContext('2d');
-
-    if (hasTemplate && stickerImg) {
-      g.drawImage(stickerImg, 0, 0, W, H);
-    } else {
-      g.fillStyle = DESIGN_COLORS[designId] || '#ffffff';
-      g.fillRect(0, 0, W, H);
-    }
-
-    const { x, y, width, height } = config.qrPosition;
-    const boxX = W * x;
-    const boxY = H * y;
-    const boxW = W * width;
-    const boxH = H * height;
-
-    g.fillStyle = '#ffffff';
-    g.fillRect(boxX, boxY, boxW, boxH);
-
-    const pad = Math.min(boxW, boxH) * 0.05;
-    const innerW = Math.max(1, boxW - pad * 2);
-    const innerH = Math.max(1, boxH - pad * 2);
-    const scale = Math.min(innerW / qrImg.width, innerH / qrImg.height);
-    const drawW = qrImg.width * scale;
-    const drawH = qrImg.height * scale;
-    const drawX = boxX + (boxW - drawW) / 2;
-    const drawY = boxY + (boxH - drawH) / 2;
-    g.drawImage(qrImg, drawX, drawY, drawW, drawH);
-
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('No se pudo generar la imagen del sticker');
-    setResolution(`${W} x ${H} px`);
-    return URL.createObjectURL(blob);
-  }, [publicUrl, loadImage, qr]);
+  const value = qr ? qr.value : null;
 
   useEffect(() => {
+    if (!isOpen || !value) return undefined;
     let cancelled = false;
     (async () => {
       setBusy(true);
       setError(null);
       try {
-        const result = await compose(selectedId);
-        if (cancelled) return;
-        revoke(prevPreviewUrl.current);
-        prevPreviewUrl.current = result;
-        setPreviewUrl(result);
+        const r = await composeSticker(value, sel.designId, sel.color);
+        if (cancelled) { URL.revokeObjectURL(r.url); return; }
+        if (prevUrl.current) URL.revokeObjectURL(prevUrl.current);
+        prevUrl.current = r.url;
+        setPreviewUrl(r.url);
+        setResolution(`${r.width} x ${r.height} px`);
       } catch (err) {
         if (cancelled) return;
         setError(err.message || 'No se pudo generar la vista previa');
@@ -137,29 +39,27 @@ export const StickerExportModal = ({ isOpen, onClose, qr }) => {
         if (!cancelled) setBusy(false);
       }
     })();
-    return () => {
-      cancelled = true;
-      revoke(prevPreviewUrl.current);
-      prevPreviewUrl.current = null;
-    };
-  }, [selectedId, compose, revoke]);
+    return () => { cancelled = true; };
+  }, [isOpen, value, sel.designId, sel.color]);
+
+  useEffect(() => () => {
+    if (prevUrl.current) URL.revokeObjectURL(prevUrl.current);
+    prevUrl.current = null;
+  }, []);
+
+  const fileName = useMemo(
+    () => `sticker-${value || 'qr'}-diseno-${sel.designId}-${sel.color}.png`,
+    [value, sel.designId, sel.color]
+  );
 
   const downloadSticker = () => {
     if (!previewUrl || busy) return;
-    try {
-      const link = document.createElement('a');
-      link.href = previewUrl;
-      link.download = `sticker-${qr ? qr.value : 'qr'}.png`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch {
-      setError('No se pudo descargar el sticker');
-    }
-  };
-
-  const selectDesign = (id) => {
-    setSelectedId(id);
+    const link = document.createElement('a');
+    link.href = previewUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   };
 
   if (!isOpen) return null;
@@ -167,27 +67,17 @@ export const StickerExportModal = ({ isOpen, onClose, qr }) => {
   return createPortal(
     <div>
       <Modal
-        isOpen={true}
+        isOpen
         onClose={onClose}
         title="Exportar sticker con QR"
-        description={`Selecciona el diseño y descarga el sticker personalizado con el QR del código ${qr ? qr.value : '—'}.`}
+        description={`Elige diseño y color y descarga el sticker con el QR del código ${value || '—'}.`}
         size="xl"
         footer={
           <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={busy}
-              className="btn-ghost px-4 py-2.5 text-sm"
-            >
+            <button type="button" onClick={onClose} disabled={busy} className="btn-ghost px-4 py-2.5 text-sm">
               Cancelar
             </button>
-            <button
-              type="button"
-              onClick={downloadSticker}
-              disabled={busy || !previewUrl}
-              className="btn-primary px-6 py-2.5 text-sm"
-            >
+            <button type="button" onClick={downloadSticker} disabled={busy || !previewUrl} className="btn-primary px-6 py-2.5 text-sm">
               {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
               {busy ? 'Generando…' : 'Descargar sticker'}
             </button>
@@ -195,68 +85,15 @@ export const StickerExportModal = ({ isOpen, onClose, qr }) => {
         }
       >
         <div className="space-y-6">
-          <div>
-            <h3 className="text-sm font-semibold text-neutral-900">Diseño del sticker</h3>
-            <p className="mt-1 text-xs text-text-secondary">
-              El QR se coloca automáticamente en el espacio reservado de cada diseño.
-            </p>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {[...Array(STICKER_COUNT)].map((_, i) => {
-              const id = i + 1;
-              const config = stickerConfigurations[id];
-              const done = selectedId === id;
-              return (
-                <div
-                  key={id}
-                  onClick={() => selectDesign(id)}
-                  className={`group relative flex flex-col items-center rounded-xl border p-3 transition-colors ${
-                    done
-                      ? 'border-brand-500 bg-brand-50/50'
-                      : 'border-border bg-white hover:border-brand-500/40 hover:cursor-pointer'
-                  }`}
-                  aria-pressed={done}
-                  role="radio"
-                  aria-checked={done}
-                  aria-label={`Diseño ${id}`}
-                >
-                  <div className="relative mb-2 h-20 w-20 rounded-lg border border-border overflow-hidden bg-[#f3f4f6]">
-                    <img
-                      src={config.image}
-                      alt={`Sticker ${id}`}
-                      className="h-full w-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                      decoding="async"
-                    />
-                    {!done && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/10">
-                        <ImageIcon size={24} className="text-neutral-400" aria-hidden="true" />
-                      </div>
-                    )}
-                    {done && (
-                      <span className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-full bg-brand-500 text-white text-[10px] font-bold ring-2 ring-white">
-                        <QrCode size={10} aria-hidden="true" />
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-xs font-medium text-neutral-900 truncate w-full text-center">Diseño {id}</span>
-                </div>
-              );
-            })}
-          </div>
+          <StickerPicker designId={sel.designId} color={sel.color} onChange={setSel} />
 
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-xs text-rose-700">
-              {error}
-            </div>
+            <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-xs text-rose-700">{error}</div>
           )}
 
           <div className="rounded-2xl border border-border bg-white p-4">
-            <h3 className="text-sm font-semibold text-neutral-900 mb-3">Vista previa</h3>
-            <div className="flex items-center justify-center min-h-[260px]">
+            <h3 className="mb-3 text-sm font-semibold text-neutral-900">Vista previa · {stickerLabel(sel.designId, sel.color)}</h3>
+            <div className="flex min-h-[260px] items-center justify-center">
               {busy ? (
                 <div className="flex flex-col items-center gap-2">
                   <Loader2 size={24} className="animate-spin text-text-secondary" aria-label="Generando" />
@@ -268,7 +105,7 @@ export const StickerExportModal = ({ isOpen, onClose, qr }) => {
                 <img
                   src={previewUrl}
                   alt="Vista previa del sticker"
-                  className="max-w-full max-h-[420px] object-contain rounded-lg border border-border bg-white shadow-sm"
+                  className="max-h-[420px] max-w-full rounded-lg border border-border bg-white object-contain shadow-sm"
                 />
               )}
             </div>
@@ -284,5 +121,4 @@ export const StickerExportModal = ({ isOpen, onClose, qr }) => {
 };
 
 StickerExportModal.displayName = 'StickerExportModal';
-
 export default StickerExportModal;

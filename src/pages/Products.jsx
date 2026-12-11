@@ -39,16 +39,16 @@ const STEPS = [
 ];
 
 const DESIGN_IMAGES = [
-  '/img/sticker-1.webp',
-  '/img/sticker-2.webp',
-  '/img/sticker-3.webp',
-  '/img/sticker-4.webp',
-  '/img/sticker-5.webp',
-  '/img/sticker-6.webp',
-  '/img/sticker-7.webp',
-  '/img/sticker-8.webp',
-  '/img/sticker-9.webp',
-  '/img/sticker-10.webp',
+  '/img/sticker-1.jpeg',
+  '/img/sticker-2.jpeg',
+  '/img/sticker-3.jpeg',
+  '/img/sticker-4.jpeg',
+  '/img/sticker-5.jpeg',
+  '/img/sticker-6.jpeg',
+  '/img/sticker-7.jpeg',
+  '/img/sticker-8.jpeg',
+  '/img/sticker-9.jpeg',
+  '/img/sticker-10.jpeg',
 ];
 
 const DEFAULT_ROUTE = '/auth/registro';
@@ -185,7 +185,7 @@ export const Products = () => {
                     >
                       <div className="overflow-hidden rounded-xl bg-neutral-100">
                         <img
-                          src={DESIGN_IMAGES[idx] || design.image_url || '/img/sticker-1.webp'}
+                          src={DESIGN_IMAGES[idx] || design.image_url || '/img/sticker-1.jpeg'}
                           alt={design.name || 'Diseño'}
                           width="160"
                           height="160"

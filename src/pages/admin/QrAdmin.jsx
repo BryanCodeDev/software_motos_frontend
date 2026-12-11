@@ -64,9 +64,9 @@ const BULK_WORDS = {
 };
 
 const EXPORT_FORMATS = [
-  { id: 'pdf', label: 'PDF', desc: 'Hoja lista para imprimir', icon: FileText },
+  { id: 'pdf', label: 'PDF (solo QR)', desc: 'Hoja con los códigos QR, sin diseño', icon: FileText },
   { id: 'csv', label: 'CSV', desc: 'Listado para Excel', icon: FileText },
-  { id: 'zip', label: 'ZIP', desc: 'Imágenes PNG + CSV', icon: Download },
+  { id: 'zip', label: 'ZIP (solo QR)', desc: 'Imágenes PNG de los QR + CSV', icon: Download },
 ];
 
 const HISTORY_LABELS = {
@@ -380,8 +380,8 @@ export const AdminQrInventory = () => {
   /* Selección: Map id → QR, así sobrevive entre páginas sin perder los datos del QR */
   const [selected, setSelected] = useState(() => new Map());
   const [exportBusy, setExportBusy] = useState(false);
-  const [menu, setMenu] = useState(null); // null | 'export' | 'design'
-  const [bulkBusy, setBulkBusy] = useState(null); // 'activate' | 'deactivate' | 'delete' | 'design'
+  const [menu, setMenu] = useState(null); // null | 'export'
+  const [bulkBusy, setBulkBusy] = useState(null); // 'activate' | 'deactivate' | 'delete'
   const [rowBusy, setRowBusy] = useState(null); // { id, action }
   const [deleteTarget, setDeleteTarget] = useState(null); // lista de QR a eliminar
 
@@ -394,10 +394,6 @@ export const AdminQrInventory = () => {
 
   /* Exportar stickers en lote (PDF personalizado) */
   const [stickerBulkExportOpen, setStickerBulkExportOpen] = useState(false);
-
-  /* Diseños disponibles para asignar por lote a la selección */
-  const [designs, setDesigns] = useState([]);
-  const [designsLoading, setDesignsLoading] = useState(false);
 
   /* Parámetros de impresión de stickers de vinilo */
   const [stickerSize, setStickerSize] = useState('5x5');
@@ -446,22 +442,6 @@ export const AdminQrInventory = () => {
     }
   }, []);
 
-  const loadDesigns = useCallback(async () => {
-    setDesignsLoading(true);
-    try {
-      const { data } = await api.get('/products');
-      const products = data.products || data || [];
-      const sticker = products.find((p) => p.slug === 'sticker-qr-personalizado');
-      if (!sticker) { setDesigns([]); return; }
-      const dRes = await api.get(`/designs?product_id=${sticker.id}`);
-      setDesigns(dRes.data.designs || dRes.data || []);
-    } catch {
-      setDesigns([]);
-    } finally {
-      setDesignsLoading(false);
-    }
-  }, []);
-
   const loadQrs = useCallback(async () => {
     const reqId = ++listReq.current;
     setLoading(true);
@@ -491,12 +471,6 @@ export const AdminQrInventory = () => {
     const t = setTimeout(loadStats, 0);
     return () => clearTimeout(t);
   }, [loadStats, tick, refreshKey]);
-
-  /* Los diseños cambian poco: se cargan una vez */
-  useEffect(() => {
-    const t = setTimeout(loadDesigns, 0);
-    return () => clearTimeout(t);
-  }, [loadDesigns]);
 
   useEffect(() => {
     const t = setTimeout(() => { setQ(input.trim()); setPage(1); }, 350);
@@ -631,30 +605,6 @@ export const AdminQrInventory = () => {
     if (fail) toast.error(`${fail} QR no se pudieron ${infinitive}`);
     clearSelection();
     refreshAll();
-  };
-
-  /* Asignar (o quitar) diseño a los QR editables de la selección */
-  const doSetDesign = async (designId) => {
-    if (!modifiablePicked.length || bulkBusy) return;
-    setMenu(null);
-    setBulkBusy('design');
-    try {
-      const { data } = await api.patch('/admin/qrs/bulk/design', {
-        qr_ids: modifiablePicked.map((x) => x.id),
-        design_id: designId,
-      });
-      if (data && data.ok) {
-        toast.success(data.message || `Diseño asignado a ${data.ok} QR`);
-        clearSelection();
-        refreshAll();
-      } else {
-        toast.error(data?.error || 'No se pudo asignar el diseño');
-      }
-    } catch (e) {
-      toast.error(e?.response?.data?.error || 'No se pudo asignar el diseño');
-    } finally {
-      setBulkBusy(null);
-    }
   };
 
   const confirmDelete = async () => {
@@ -831,7 +781,7 @@ export const AdminQrInventory = () => {
     }
   };
 
-  /* Exportar selección (pdf | csv | zip) */
+  /* Exportar selección: solo QR (pdf | csv | zip). Los stickers con diseño van por «Stickers PDF». */
   const exportAs = async (format) => {
     if (!selected.size) return;
     const count = selected.size;
@@ -844,6 +794,7 @@ export const AdminQrInventory = () => {
         format,
         size: stickerSize || '5x5',
         quantity: count,
+        qr_only: '1', // «Exportar» = solo QR, sin diseño de sticker
       });
       const fileName = `qrs-${new Date().toISOString().slice(0, 10)}.${format}`;
       await downloadBlob(`/admin/qrs/export/${format}?${qs.toString()}`, fileName);
@@ -1146,7 +1097,7 @@ export const AdminQrInventory = () => {
               )}
             </div>
 
-            {/* Acción destacada */}
+            {/* Stickers: diseño + QR (el diseño se elige en el modal) */}
             <button
               type="button"
               onClick={() => setStickerBulkExportOpen(true)}
@@ -1155,68 +1106,8 @@ export const AdminQrInventory = () => {
               aria-label={`Stickers PDF (${selected.size})`}
             >
               <QrCode size={14} aria-hidden="true" />
-              <span className="hidden sm:inline">Stickers PDF ({selected.size})</span>
+              <span className="hidden sm:inline">Stickers con diseño ({selected.size})</span>
             </button>
-
-            {/* Asignar diseño */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setMenu(menu === 'design' ? null : 'design')}
-                disabled={busyAny || !modifiablePicked.length}
-                className={barGlass}
-                aria-label="Asignar diseño"
-                aria-haspopup="true"
-                aria-expanded={menu === 'design'}
-                title={modifiablePicked.length ? 'Asignar diseño a los QR editables' : 'Los QR vinculados no se pueden modificar'}
-              >
-                {bulkBusy === 'design' ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Palette size={14} aria-hidden="true" />}
-                <span className="hidden sm:inline">Diseño</span>
-                <ChevronDown size={12} className={`transition-transform ${menu === 'design' ? 'rotate-180' : ''}`} aria-hidden="true" />
-              </button>
-
-              {menu === 'design' && (
-                <div className="absolute bottom-full right-0 z-40 mb-2 w-64 animate-fade-in rounded-2xl border border-border bg-white p-2 text-neutral-900 shadow-card lg:right-auto lg:left-0">
-                  <p className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-                    Asignar a {modifiablePicked.length} {modifiablePicked.length === 1 ? 'QR' : 'QR'}
-                  </p>
-                  <div className="custom-scrollbar max-h-56 overflow-y-auto">
-                    {designsLoading && (
-                      <p className="flex items-center gap-2 px-2 py-3 text-xs text-text-secondary">
-                        <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Cargando diseños…
-                      </p>
-                    )}
-                    {!designsLoading && designs.length === 0 && (
-                      <p className="px-2 py-3 text-xs text-text-secondary">No hay diseños disponibles.</p>
-                    )}
-                    {!designsLoading && designs.filter((d) => d.is_available !== false).map((d) => (
-                      <button
-                        key={d.id}
-                        type="button"
-                        onClick={() => doSetDesign(d.id)}
-                        className="focus-ring flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50"
-                      >
-                        {d.image_url ? (
-                          <img src={d.image_url} alt="" className="h-8 w-8 flex-none rounded-lg border border-border object-cover" />
-                        ) : (
-                          <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-                            <Palette size={15} aria-hidden="true" />
-                          </span>
-                        )}
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{d.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => doSetDesign(null)}
-                    className="focus-ring mt-1 flex w-full items-center gap-3 rounded-xl border-t border-border px-2 pb-2 pt-3 text-left text-sm text-text-secondary transition-colors hover:text-rose-700"
-                  >
-                    <X size={15} aria-hidden="true" /> Quitar diseño
-                  </button>
-                </div>
-              )}
-            </div>
 
             <Divider />
 
