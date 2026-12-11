@@ -401,8 +401,6 @@ export const AdminQrInventory = () => {
 
   /* Parámetros de impresión de stickers de vinilo */
   const [stickerSize, setStickerSize] = useState('5x5');
-  const [stickerWidth, setStickerWidth] = useState('');
-  const [stickerHeight, setStickerHeight] = useState('');
 
   /* Crear */
   const [createOpen, setCreateOpen] = useState(false);
@@ -847,10 +845,6 @@ export const AdminQrInventory = () => {
         size: stickerSize || '5x5',
         quantity: count,
       });
-      if (stickerSize === 'custom') {
-        if (stickerWidth) qs.set('width_mm', stickerWidth);
-        if (stickerHeight) qs.set('height_mm', stickerHeight);
-      }
       const fileName = `qrs-${new Date().toISOString().slice(0, 10)}.${format}`;
       await downloadBlob(`/admin/qrs/export/${format}?${qs.toString()}`, fileName);
       setLastExport({ format, count, fileName, ok: true });
@@ -1145,33 +1139,8 @@ export const AdminQrInventory = () => {
                       className="input mt-1 !py-1.5 !text-xs"
                     >
                       <option value="5x5">5×5 cm</option>
-                      <option value="50x100">50×100 cm</option>
-                      <option value="100x100">100×100 cm</option>
-                      <option value="custom">Personalizado</option>
+                      <option value="6x6">6×6 cm</option>
                     </select>
-                    {stickerSize === 'custom' && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <input
-                          type="number"
-                          min={1}
-                          value={stickerWidth}
-                          onChange={(e) => setStickerWidth(e.target.value)}
-                          placeholder="Ancho mm"
-                          aria-label="Ancho del sticker en mm"
-                          className="input !py-1.5 !text-xs"
-                        />
-                        <span className="text-xs text-text-secondary">×</span>
-                        <input
-                          type="number"
-                          min={1}
-                          value={stickerHeight}
-                          onChange={(e) => setStickerHeight(e.target.value)}
-                          placeholder="Alto mm"
-                          aria-label="Alto del sticker en mm"
-                          className="input !py-1.5 !text-xs"
-                        />
-                      </div>
-                    )}
                   </div>
                 </div>
               )}
