@@ -7,6 +7,15 @@ import api from '../api/client';
 import { Card } from '../components/ui';
 import Seo from '../components/Seo';
 import { Reveal, PageHeader } from '../components/Section';
+import {
+  STICKER_DESIGNS,
+  STICKER_COLORS,
+  DEFAULT_STICKER,
+  getVariant,
+  pickColor,
+  stickerImageUrl,
+  stickerLabel,
+} from '../config/stickerDesigns';
 
 const formatAmount = (amount) => {
   try {
@@ -38,18 +47,15 @@ const STEPS = [
   'Recibe y pega tus stickers',
 ];
 
-const DESIGN_IMAGES = [
-  '/img/sticker-1.jpeg',
-  '/img/sticker-2.jpeg',
-  '/img/sticker-3.jpeg',
-  '/img/sticker-4.jpeg',
-  '/img/sticker-5.jpeg',
-  '/img/sticker-6.jpeg',
-  '/img/sticker-7.jpeg',
-  '/img/sticker-8.jpeg',
-  '/img/sticker-9.jpeg',
-  '/img/sticker-10.jpeg',
-];
+const DESIGN_STORAGE_KEY = 'tqtc_selected_design';
+
+const saveSelectedDesign = (selection) => {
+  try {
+    localStorage.setItem(DESIGN_STORAGE_KEY, JSON.stringify({ ...selection, variant: selection.color, updatedAt: Date.now() }));
+  } catch {
+    // Sin almacenamiento local: la selección vive solo en esta página.
+  }
+};
 
 const DEFAULT_ROUTE = '/auth/registro';
 const DEFAULT_DASHBOARD = '/panel';
@@ -57,18 +63,28 @@ const DEFAULT_DASHBOARD = '/panel';
 export const Products = () => {
   const { isAuthenticated } = useAuth();
   const [stickerPrice, setStickerPrice] = useState(null);
-  const [designs, setDesigns] = useState([]);
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [colorsByDesign, setColorsByDesign] = useState(() =>
+    Object.fromEntries(STICKER_DESIGNS.map((d) => [d.id, pickColor(d.id, DEFAULT_STICKER.color)]))
+  );
+  const [selected, setSelected] = useState(DEFAULT_STICKER);
+
+  const selectSticker = (designId, color) => {
+    const nextColor = pickColor(designId, color);
+    const next = { designId, color: nextColor };
+    setColorsByDesign((prev) => ({ ...prev, [designId]: nextColor }));
+    setSelected(next);
+    saveSelectedDesign(next);
+  };
 
   useEffect(() => {
     let mounted = true;
     const loadCatalog = async () => {
       try {
-        const [pRes, dRes, pkRes] = await Promise.all([
+        const [pRes, pkRes] = await Promise.all([
           api.get('/products'),
-          api.get('/designs'),
           api.get('/packages'),
         ]);
         if (!mounted) return;
@@ -76,14 +92,6 @@ export const Products = () => {
         const list = pRes.data && pRes.data.products ? pRes.data.products : pRes.data || [];
         const sticker = list.find((p) => p && p.slug === 'sticker-qr-personalizado');
         if (mounted && sticker && sticker.price) setStickerPrice(formatAmount(sticker.price));
-
-        const productId = sticker ? sticker.id : null;
-        if (productId) {
-          const productDesigns = (dRes.data.designs || []).filter((d) => d.product_id === productId);
-          setDesigns(productDesigns);
-        } else {
-          setDesigns(dRes.data.designs || []);
-        }
 
         setPackages(pkRes.data.packages || pkRes.data || []);
       } catch {
@@ -118,7 +126,7 @@ export const Products = () => {
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="h-80 animate-pulse rounded-2xl bg-brand-100/70 lg:col-span-5" />
             <div className="grid grid-cols-3 gap-3 lg:col-span-7">
-              {Array.from({ length: 6 }).map((_, i) => (
+              {Array.from({ length: STICKER_DESIGNS.length }).map((_, i) => (
                 <div key={i} className="aspect-square animate-pulse rounded-2xl bg-brand-100/70" />
               ))}
             </div>
@@ -159,7 +167,11 @@ export const Products = () => {
                     ))}
                   </ul>
 
-                  <Link to={isAuthenticated ? dashboardRoute : registerRoute} className="btn-primary mt-7 min-h-[52px] w-full px-5 text-sm">
+                  <p className="mt-5 text-sm text-text-secondary">
+                    Tu diseño: <span className="font-semibold text-neutral-900">{stickerLabel(selected.designId, selected.color)}</span>
+                  </p>
+
+                  <Link to={isAuthenticated ? dashboardRoute : registerRoute} className="btn-primary mt-4 min-h-[52px] w-full px-5 text-sm">
                     {isAuthenticated ? 'Ir a mi panel' : 'Crear cuenta para pedir'}
                     <ArrowRight size={16} aria-hidden="true" />
                   </Link>
@@ -175,33 +187,69 @@ export const Products = () => {
               <div className="min-w-0 lg:col-span-7">
                 <h2 className="mb-4 flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-neutral-900 sm:mb-5 sm:text-2xl">
                   <Palette className="h-5 w-5 text-brand-500" aria-hidden="true" />
-                  Elige entre {designs.length} diseños
+                  Elige entre {STICKER_DESIGNS.length} diseños
                 </h2>
-                <ul className={`-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 ${hideScrollbar}`}>
-                  {(designs || []).map((design, idx) => (
-                    <li
-                      key={`design-${design.id || idx}`}
-                      className="group w-[44%] flex-none snap-center rounded-2xl border border-border bg-white p-3 transition-all duration-300 hover:-translate-y-1 hover:border-brand-500/40 hover:shadow-soft sm:w-auto sm:p-4"
-                    >
-                      <div className="overflow-hidden rounded-xl bg-neutral-100">
-                        <img
-                          src={DESIGN_IMAGES[idx] || design.image_url || '/img/sticker-1.jpeg'}
-                          alt={design.name || 'Diseño'}
-                          width="160"
-                          height="160"
-                          loading="lazy"
-                          className="aspect-square w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                        />
-                      </div>
-                      <p className="mt-3 text-sm font-semibold text-neutral-900">{design.name || 'Diseño'}</p>
-                      {design.description && <p className="text-xs text-text-secondary">{design.description}</p>}
-                    </li>
-                  ))}
-                  {designs.length === 0 && (
-                    <li className="col-span-full w-full py-10 text-center text-text-secondary">No hay diseños disponibles en este momento.</li>
-                  )}
+                <ul className={`-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 ${hideScrollbar}`}>
+                  {STICKER_DESIGNS.map((design) => {
+                    const color = colorsByDesign[design.id] || design.variants[0].color;
+                    const variant = getVariant(design.id, color) || design.variants[0];
+                    const isSelected = selected.designId === design.id;
+                    return (
+                      <li
+                        key={`design-${design.id}`}
+                        role="radio"
+                        aria-checked={isSelected}
+                        aria-label={`${design.name} · ${color}`}
+                        tabIndex={0}
+                        onClick={() => selectSticker(design.id, color)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectSticker(design.id, color); } }}
+                        className={`group w-[44%] flex-none snap-center cursor-pointer rounded-2xl border bg-white p-3 transition-all duration-300 hover:-translate-y-1 hover:border-brand-500/40 hover:shadow-soft focus-ring sm:w-auto sm:p-4 ${isSelected ? 'border-brand-500/60 bg-brand-50/40 ring-2 ring-brand-500/20' : 'border-border'}`}
+                      >
+                        <div className="relative overflow-hidden rounded-xl bg-white">
+                          <img
+                            src={stickerImageUrl(variant)}
+                            alt={stickerLabel(design.id, color)}
+                            width="160"
+                            height="160"
+                            loading="lazy"
+                            decoding="async"
+                            className="aspect-square w-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
+                          />
+                          {isSelected && (
+                            <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand-500 text-white" aria-hidden="true">
+                              <Check size={11} strokeWidth={3} />
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-3 text-sm font-semibold text-neutral-900">{design.name}</p>
+                        <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Color de ${design.name}`}>
+                          {design.variants.map((v) => {
+                            const meta = STICKER_COLORS[v.color] || { label: v.color, hex: '#ffffff' };
+                            const active = v.color === color;
+                            return (
+                              <button
+                                key={v.color}
+                                type="button"
+                                role="radio"
+                                aria-checked={active}
+                                aria-label={meta.label}
+                                title={meta.label}
+                                onClick={(e) => { e.stopPropagation(); selectSticker(design.id, v.color); }}
+                                className={`focus-ring inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${active ? 'border-brand-500 bg-brand-50/60 text-neutral-900' : 'border-border bg-white text-text-secondary hover:border-brand-500/40'}`}
+                              >
+                                <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full ring-1 ring-black/10" style={{ backgroundColor: meta.hex }} aria-hidden="true">
+                                  {active && <Check size={9} className="text-white" strokeWidth={3.5} />}
+                                </span>
+                                {meta.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
-                {designs.length > 2 && (
+                {STICKER_DESIGNS.length > 2 && (
                   <p className="mt-1 flex items-center justify-center gap-1.5 text-xs font-medium text-text-secondary sm:hidden">
                     Desliza para ver más <ChevronsRight className="h-4 w-4 text-brand-500" aria-hidden="true" />
                   </p>
