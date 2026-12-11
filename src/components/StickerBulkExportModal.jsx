@@ -190,7 +190,7 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs, format = 'png' })
     } finally {
       setBusy(false);
     }
-  }, [designGroups, selectedDesignId, format, composeSticker, revokeAll, totalQrs]);
+  }, [designGroups, selectedDesignId, format, composeSticker, revokeAll, totalQrs, toast]);
 
   const downloadOne = (url, fileName) => {
     const link = document.createElement('a');
@@ -275,7 +275,6 @@ export const StickerBulkExportModal = ({ isOpen, onClose, qrs, format = 'png' })
                     <button
                       type="button"
                       key="download-pdf"
-                      type="button"
                       onClick={() => downloadOne(downloadUrls[0], `TUQR_TE_CUIDA_Stickers_diseno-${selectedDesignId}.pdf`)}
                       disabled={busy || downloadUrls.length === 0}
                       className="btn-primary px-6 py-2.5 text-sm"

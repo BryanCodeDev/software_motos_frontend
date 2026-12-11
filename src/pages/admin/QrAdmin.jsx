@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Clock, Copy, Download, ExternalLink, FileText,
-  Image as ImageIcon, Layers, Link2, Loader2, Plus, Power, PowerOff, Printer, QrCode, RefreshCw, Search, Trash2,
-  Unlink, User, X,
+  AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Copy, Download, ExternalLink,
+  FileText, History, Image as ImageIcon, Layers, Link2, Loader2, Minus, Package, Palette, Plus, Power, PowerOff,
+  QrCode, RefreshCw, Search, Trash2, Unlink, User, X,
 } from 'lucide-react';
 import api from '../../api/client';
 import { PageTitle } from '../../components/DashPage';
@@ -45,10 +45,10 @@ const STATUS_ACCENT = {
 
 /* Cada tarjeta de resumen es también un filtro */
 const VIEWS = [
-  { id: 'all', label: 'Todos', icon: Layers, params: {}, count: (s) => s.total },
-  { id: 'active', label: 'Activos', icon: CheckCircle2, params: { status: 'active' }, count: (s) => s.by_status?.active },
-  { id: 'pending', label: 'Por activar', icon: Clock, params: { status: 'pending_activation' }, count: (s) => s.by_status?.pending_activation },
-  { id: 'unlinked', label: 'Sin vincular', icon: Unlink, params: { linked: 'false' }, count: (s) => s.unlinked },
+  { id: 'all', label: 'Todos', hint: 'Inventario completo', icon: Layers, params: {}, count: (s) => s.total },
+  { id: 'active', label: 'Activos', hint: 'En uso por usuarios', icon: CheckCircle2, params: { status: 'active' }, count: (s) => s.by_status?.active },
+  { id: 'pending', label: 'Por activar', hint: 'Esperando activación', icon: Clock, params: { status: 'pending_activation' }, count: (s) => s.by_status?.pending_activation },
+  { id: 'unlinked', label: 'Sin vincular', hint: 'Listos para asignar', icon: Unlink, params: { linked: 'false' }, count: (s) => s.unlinked },
 ];
 
 /* Acciones sobre un QR: una sola definición para tarjeta individual y lote */
@@ -63,11 +63,50 @@ const BULK_WORDS = {
   delete: ['eliminado', 'eliminar'],
 };
 
+const EXPORT_FORMATS = [
+  { id: 'pdf', label: 'PDF', desc: 'Hoja lista para imprimir', icon: FileText },
+  { id: 'csv', label: 'CSV', desc: 'Listado para Excel', icon: FileText },
+  { id: 'zip', label: 'ZIP', desc: 'Imágenes PNG + CSV', icon: Download },
+];
+
+const HISTORY_LABELS = {
+  'identifier.create.auto': 'QR creado automáticamente',
+  'identifier.create.active': 'QR creado y activado',
+  'identifier.create.profile': 'QR creado para un perfil',
+  'identifier.activate': 'QR activado',
+  'identifier.activate.available': 'QR asignado y activado',
+  'identifier.activate.profile': 'QR activado',
+  'identifier.deactivate': 'QR desactivado',
+  'identifier.replace': 'QR reemplazado',
+  'qr.create.available': 'QR creado (sin asignar)',
+  'qr.link_to_user': 'Vinculado a un usuario',
+  'qr.unlink_from_user': 'Desvinculado del usuario',
+  'qr.status_active': 'QR activado',
+  'qr.status_disabled': 'QR deshabilitado',
+  'qr.print_status_change': 'Cambió el estado de impresión',
+  'qr.archive': 'QR archivado',
+  'qr.delete': 'QR eliminado',
+};
+
 const fmtDate = (d) =>
   d ? new Date(d).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const fmtDay = (d) =>
   d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 const publicUrl = (v) => `${window.location.origin}/e/${v}`;
+
+const parseMeta = (m) => {
+  if (!m) return {};
+  if (typeof m === 'object') return m;
+  try { return JSON.parse(m); } catch { return {}; }
+};
+const historyLabel = (h) => {
+  const base = HISTORY_LABELS[h.action] || h.action;
+  if (h.action === 'qr.print_status_change') {
+    const next = PRINT_STATUS[parseMeta(h.metadata).new_print_status]?.[0];
+    return next ? `${base} → ${next}` : base;
+  }
+  return base;
+};
 
 const saveBlob = (blob, fileName) => {
   const objectUrl = URL.createObjectURL(blob);
@@ -84,6 +123,8 @@ const downloadBlob = async (url, fileName) => {
   const res = await api.get(url, { responseType: 'blob' });
   saveBlob(new Blob([res.data], { type: res.headers['content-type'] || 'application/octet-stream' }), fileName);
 };
+
+/* ───────── Piezas pequeñas ───────── */
 
 const StatusBadge = ({ map, value }) => {
   const [label, tone] = map[value] || [value || '—', 'neutral'];
@@ -111,89 +152,174 @@ const IconButton = ({ icon: Icon, label, onClick, tone = 'neutral', busy = false
     disabled={busy || disabled}
     aria-label={label}
     title={label}
-    className={`focus-ring flex h-8 w-8 flex-none items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]}`}
+    className={`focus-ring flex h-8 w-8 flex-none items-center justify-center rounded-lg transition-all duration-150 active:scale-90 disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]}`}
   >
     {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Icon size={15} aria-hidden="true" />}
   </button>
 );
 
+/* Número que cuenta hasta su valor (respeta «reducir movimiento») */
+const CountUp = ({ value }) => {
+  const target = value === null || value === undefined || value === '' ? null : Number(value);
+  const valid = target !== null && Number.isFinite(target);
+  const [shown, setShown] = useState(0);
+  const fromRef = useRef(0);
+
+  useEffect(() => {
+    if (!valid) return undefined;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const duration = reduce ? 0 : 650;
+    const from = fromRef.current;
+    const start = performance.now();
+    let raf;
+    const step = (now) => {
+      const t = duration === 0 ? 1 : Math.min(1, (now - start) / duration);
+      const eased = 1 - (1 - t) ** 3;
+      const v = Math.round(from + (target - from) * eased);
+      fromRef.current = v;
+      setShown(v);
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, valid]);
+
+  return valid ? <>{shown}</> : <>—</>;
+};
+
+/* «emg_» atenuado + resto del código resaltado */
+const CodeLabel = ({ value }) => {
+  const i = value.indexOf('_');
+  if (i < 0) return <>{value}</>;
+  return (
+    <>
+      <span className="text-text-muted">{value.slice(0, i + 1)}</span>
+      {value.slice(i + 1)}
+    </>
+  );
+};
+
+const InfoRow = ({ icon: Icon, label, children }) => (
+  <div className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+    <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-brand-50 text-brand-500">
+      <Icon size={15} aria-hidden="true" />
+    </span>
+    <div className="min-w-0 flex-1">
+      <dt className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">{label}</dt>
+      <dd className="truncate text-sm font-medium text-neutral-900">{children}</dd>
+    </div>
+  </div>
+);
+
+const CardSkeleton = () => (
+  <li className="overflow-hidden rounded-2xl border border-border bg-white" aria-hidden="true">
+    <div className="h-1 w-full bg-neutral-100" />
+    <div className="animate-pulse space-y-4 p-4">
+      <div className="flex items-center gap-3">
+        <div className="h-12 w-12 rounded-xl bg-neutral-100" />
+        <div className="flex-1 space-y-2">
+          <div className="h-3.5 w-3/4 rounded bg-neutral-100" />
+          <div className="h-3 w-1/3 rounded bg-neutral-100" />
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <div className="h-5 w-24 rounded-full bg-neutral-100" />
+        <div className="h-5 w-20 rounded-full bg-neutral-100" />
+      </div>
+      <div className="space-y-3 rounded-xl border border-border p-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex items-center gap-3">
+            <div className="h-8 w-8 rounded-lg bg-neutral-100" />
+            <div className="flex-1 space-y-1.5">
+              <div className="h-2 w-12 rounded bg-neutral-100" />
+              <div className="h-3 w-2/3 rounded bg-neutral-100" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="h-9 rounded-lg bg-neutral-100" />
+        <div className="h-9 rounded-lg bg-neutral-100" />
+      </div>
+    </div>
+  </li>
+);
+
 /* ───────── Tarjeta de QR ───────── */
-  const QrCard = ({
-    qr, index, selected, busy, onSelect, onOpen, onLink, onUnlink, onCopy, onDownload, onSticker, onAction, onDelete,
-  }) => {
-    const linked = Boolean(qr && qr.user_id);
-    const accent = STATUS_ACCENT[qr.status] || STATUS_ACCENT.default;
+const QrCard = ({
+  qr, index, selected, busy, onSelect, onOpen, onLink, onUnlink, onCopy, onDownload, onSticker, onAction, onDelete,
+}) => {
+  const linked = Boolean(qr && qr.user_id);
+  const accent = STATUS_ACCENT[qr.status] || STATUS_ACCENT.default;
 
   return (
     <li
       style={{ animationDelay: `${Math.min(index, 11) * 35}ms` }}
       className={`group relative flex flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card ${rise} ${
-        selected ? 'border-brand-500/70 bg-brand-50/70 ring-1 ring-brand-500/30' : 'border-border bg-white hover:border-brand-500/40'
+        selected ? 'border-brand-500/70 bg-brand-50/60 ring-2 ring-brand-500/25' : 'border-border bg-white hover:border-brand-500/40'
       }`}
     >
-      {/* Barra de color por estado (arriba) */}
+      {/* Franja de estado */}
       <span aria-hidden="true" className={`h-1 w-full bg-gradient-to-r ${accent}`} />
 
       <div className="flex flex-1 flex-col p-4">
-        {/* Fila superior: código QR grande + código alfanumérico + checkbox */}
-        <div className="flex items-start gap-4">
-          <span className="flex h-14 w-14 flex-none items-center justify-center rounded-xl bg-brand-50 border border-brand-100 text-brand-700 shadow-sm transition-transform duration-300 group-hover:scale-105">
-            <QrCode size={24} aria-hidden="true" />
+        {/* Cabecera: icono + código + selección */}
+        <div className="flex items-start gap-3">
+          <span className="flex h-12 w-12 flex-none items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3">
+            <QrCode size={22} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-neutral-100 text-neutral-500 text-[10px] font-semibold uppercase tracking-wider">
-                QR
-              </span>
-              <span className="ml-0.5 text-sm font-mono font-semibold text-neutral-900 truncate" title={qr.value}>
-                {qr.value}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-text-secondary">Creado {fmtDay(qr.created_at)}</p>
+            <p className="truncate font-mono text-sm font-semibold text-neutral-900" title={qr.value}>
+              <CodeLabel value={qr.value} />
+            </p>
+            <p className="mt-1 flex items-center gap-1 text-xs text-text-secondary">
+              <Clock size={12} aria-hidden="true" /> Creado {fmtDay(qr.created_at)}
+            </p>
           </div>
-          <div className="flex-none mt-1">
+          <label
+            className="-m-1.5 flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-brand-500/10"
+            title={linked ? 'Seleccionar para exportar (vinculado: no se puede modificar ni eliminar)' : 'Seleccionar QR'}
+          >
             <input
               type="checkbox"
               checked={selected}
               onChange={onSelect}
-              className="mt-1 h-4 w-4 rounded border-brand-500 text-brand-500 focus:ring-0"
+              className="h-4 w-4 cursor-pointer rounded border-brand-500 text-brand-500 focus:ring-0"
               aria-label={`Seleccionar ${qr.value}`}
-              title={linked ? 'Seleccionar para exportar (no se puede modificar ni eliminar)' : 'Seleccionar QR'}
             />
-          </div>
+          </label>
         </div>
 
-        {/* Estados con mejor jerarquía visual */}
-        <div className="mt-4 flex flex-wrap gap-2">
+        {/* Estados */}
+        <div className="mt-3 flex flex-wrap gap-1.5">
           <StatusBadge map={QR_STATUS} value={qr.status} />
           <StatusBadge map={PRINT_STATUS} value={qr.print_status} />
         </div>
 
-        {/* Datos clave en tarjeta destacada */}
-        <div className="mt-4 rounded-xl border border-border bg-white p-3 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <dt className="flex-none w-20 text-xs font-semibold text-text-secondary uppercase tracking-wide">Usuario</dt>
-            <dd className={`min-w-0 font-medium ${linked ? 'text-neutral-900' : 'text-rose-600'}`} title={qr.user?.email}>
-              {linked ? qr.user?.email : 'Sin asignar'}
-            </dd>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <dt className="flex-none w-20 text-xs font-semibold text-text-secondary uppercase tracking-wide">Pedido</dt>
-            <dd className="min-w-0 truncate font-medium text-neutral-900">{qr.order?.order_number || '—'}</dd>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <dt className="flex-none w-20 text-xs font-semibold text-text-secondary uppercase tracking-wide">Diseño</dt>
-            <dd className="flex min-w-0 items-center gap-1.5 font-medium text-neutral-900">
+        {/* Datos clave */}
+        <dl className="mt-4 divide-y divide-border/60 rounded-xl border border-border bg-white p-3">
+          <InfoRow icon={User} label="Usuario">
+            {linked ? (
+              <span title={qr.user?.email}>{qr.user?.email}</span>
+            ) : (
+              <span className="text-amber-700">Sin asignar</span>
+            )}
+          </InfoRow>
+          <InfoRow icon={Package} label="Pedido">
+            {qr.order?.order_number || <span className="text-text-muted">—</span>}
+          </InfoRow>
+          <InfoRow icon={Palette} label="Diseño">
+            <span className="flex items-center gap-1.5">
               {qr.order?.design_image_url && (
-                <img src={qr.order.design_image_url} alt="" className="h-5 w-5 flex-none rounded object-cover" />
+                <img src={qr.order.design_image_url} alt="" className="h-4 w-4 flex-none rounded object-cover" />
               )}
-              <span className="truncate">{qr.order?.design_name || '—'}</span>
-            </dd>
-          </div>
-        </div>
+              <span className="truncate">{qr.order?.design_name || <span className="text-text-muted">—</span>}</span>
+            </span>
+          </InfoRow>
+        </dl>
 
-        {/* Acciones principales */}
-        <div className="mt-4 grid grid-cols-2 gap-2 pt-3 border-t border-border/50">
+        {/* Acción principal */}
+        <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" onClick={onOpen} className="btn-outline px-3 py-2 text-xs">Ver detalles</button>
           {linked ? (
             <button type="button" onClick={onUnlink} className="btn-outline px-3 py-2 text-xs !text-rose-700 hover:!bg-rose-50">
@@ -207,12 +333,14 @@ const IconButton = ({ icon: Icon, label, onClick, tone = 'neutral', busy = false
         </div>
       </div>
 
-      {/* Acciones rápidas (iconos) */}
+      {/* Acciones rápidas */}
       <div className="flex items-center gap-0.5 border-t border-border bg-neutral-50/70 px-2 py-1.5">
         <IconButton icon={Copy} label="Copiar enlace público" onClick={onCopy} />
         <IconButton icon={Download} label="Descargar código QR" onClick={onDownload} />
         <IconButton icon={ImageIcon} label="Exportar sticker con QR" onClick={onSticker} />
-        {!linked && (
+        {linked ? (
+          <span className="ml-auto px-2 text-[11px] text-text-muted">Vinculado · solo lectura</span>
+        ) : (
           <span className="ml-auto flex items-center gap-0.5">
             {qr.status === 'disabled' && (
               <IconButton icon={Power} label="Activar" tone="success" busy={busy === 'activate'} disabled={!!busy} onClick={() => onAction('activate')} />
@@ -227,7 +355,8 @@ const IconButton = ({ icon: Icon, label, onClick, tone = 'neutral', busy = false
     </li>
   );
 };
-const Sep = () => <span aria-hidden="true" className="hidden h-6 w-px bg-white/15 lg:block" />;
+
+const Divider = () => <span aria-hidden="true" className="hidden h-6 w-px bg-white/15 lg:block" />;
 
 export const AdminQrInventory = () => {
   const toast = useToast();
@@ -251,7 +380,8 @@ export const AdminQrInventory = () => {
   /* Selección: Map id → QR, así sobrevive entre páginas sin perder los datos del QR */
   const [selected, setSelected] = useState(() => new Map());
   const [exportBusy, setExportBusy] = useState(false);
-  const [bulkBusy, setBulkBusy] = useState(null); // 'archive' | 'activate' | 'deactivate' | 'delete'
+  const [menu, setMenu] = useState(null); // null | 'export' | 'design'
+  const [bulkBusy, setBulkBusy] = useState(null); // 'activate' | 'deactivate' | 'delete' | 'design'
   const [rowBusy, setRowBusy] = useState(null); // { id, action }
   const [deleteTarget, setDeleteTarget] = useState(null); // lista de QR a eliminar
 
@@ -268,19 +398,17 @@ export const AdminQrInventory = () => {
   /* Diseños disponibles para asignar por lote a la selección */
   const [designs, setDesigns] = useState([]);
   const [designsLoading, setDesignsLoading] = useState(false);
-  const [bulkDesignId, setBulkDesignId] = useState(null);
 
   /* Parámetros de impresión de stickers de vinilo */
   const [stickerSize, setStickerSize] = useState('5x5');
   const [stickerWidth, setStickerWidth] = useState('');
-  const [stickerFormat, setStickerFormat] = useState('pdf');
-  const [stickerDesignId, setStickerDesignId] = useState(null);
   const [stickerHeight, setStickerHeight] = useState('');
 
   /* Crear */
   const [createOpen, setCreateOpen] = useState(false);
   const [createQty, setCreateQty] = useState(1);
   const [createBusy, setCreateBusy] = useState(false);
+  const [createDone, setCreateDone] = useState(0);
   const [created, setCreated] = useState(null); // { id, value }
 
   /* Vincular */
@@ -299,12 +427,14 @@ export const AdminQrInventory = () => {
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detail, setDetail] = useState(null);
+  const [history, setHistory] = useState([]);
   const [detailImage, setDetailImage] = useState(null);
   const [printBusy, setPrintBusy] = useState(false);
 
   /* Evitan que una respuesta lenta pise a una más reciente */
   const listReq = useRef(0);
   const detailReq = useRef(0);
+  const barRef = useRef(null);
 
   const refreshLocal = () => setTick((t) => t + 1);
   const refreshAll = () => { refreshLocal(); globalRefresh(); };
@@ -364,17 +494,18 @@ export const AdminQrInventory = () => {
     return () => clearTimeout(t);
   }, [loadStats, tick, refreshKey]);
 
+  /* Los diseños cambian poco: se cargan una vez */
   useEffect(() => {
     const t = setTimeout(loadDesigns, 0);
     return () => clearTimeout(t);
-  }, [loadDesigns, tick, refreshKey]);
+  }, [loadDesigns]);
 
   useEffect(() => {
     const t = setTimeout(() => { setQ(input.trim()); setPage(1); }, 350);
     return () => clearTimeout(t);
   }, [input]);
 
-  /* Si al borrar/archivar la última página queda vacía, vuelve a la última que exista */
+  /* Si al borrar la última página queda vacía, vuelve a la última que exista */
   useEffect(() => {
     const t = setTimeout(() => {
       if (!loading && pagination.pages > 0 && page > pagination.pages) setPage(pagination.pages);
@@ -401,6 +532,26 @@ export const AdminQrInventory = () => {
 
   useEffect(() => () => { if (detailImage) URL.revokeObjectURL(detailImage); }, [detailImage]);
 
+  /* Cierra los menús de la barra al hacer clic fuera o con Escape */
+  useEffect(() => {
+    if (!menu) return undefined;
+    const onDown = (e) => { if (barRef.current && !barRef.current.contains(e.target)) setMenu(null); };
+    const onKey = (e) => { if (e.key === 'Escape') setMenu(null); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menu]);
+
+  /* El aviso de «exportación completada» se oculta solo */
+  useEffect(() => {
+    if (!lastExport?.ok) return undefined;
+    const t = setTimeout(() => setLastExport(null), 8000);
+    return () => clearTimeout(t);
+  }, [lastExport]);
+
   const copy = async (text, message) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -411,13 +562,18 @@ export const AdminQrInventory = () => {
   };
 
   const pickView = (id) => { setView(id); setPage(1); };
+  const goPage = (n) => {
+    setPage(n);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const hasFilters = !!(input || view !== 'all' || print);
   const clearFilters = () => { setInput(''); setQ(''); setView('all'); setPrint(''); setPage(1); };
 
   /* Selección (todos los QR se pueden seleccionar para exportar; solo los no vinculados para modificar) */
-  const selectable = qrs; // exportar: se pueden seleccionar vinculados y no vinculados
-  const modifiable = qrs.filter((x) => !x.user_id); // activar/desactivar/eliminar/asignar diseño: solo no vinculados
+  const selectable = qrs;
+  const modifiable = qrs.filter((x) => !x.user_id);
   const allSelected = selectable.length > 0 && selectable.every((x) => selected.has(x.id));
+  const someSelected = !allSelected && selectable.some((x) => selected.has(x.id));
   const toggleOne = (qr) => setSelected((prev) => {
     const n = new Map(prev);
     if (n.has(qr.id)) n.delete(qr.id); else n.set(qr.id, qr);
@@ -429,14 +585,14 @@ export const AdminQrInventory = () => {
     else selectable.forEach((x) => n.set(x.id, x));
     return n;
   });
-  const clearSelection = () => setSelected(new Map());
+  const clearSelection = () => { setSelected(new Map()); setMenu(null); };
 
   const picked = [...selected.values()];
   const modifiablePicked = picked.filter((x) => !x.user_id);
+  const linkedCount = picked.length - modifiablePicked.length;
   const activatable = modifiablePicked.filter((x) => x.status === 'disabled');
   const deactivatable = modifiablePicked.filter((x) => x.status === 'active');
   const deletable = modifiablePicked;
-  const exportable = picked;
 
   /* Acción sobre un QR individual */
   const runRow = async (qr, kind) => {
@@ -479,15 +635,15 @@ export const AdminQrInventory = () => {
     refreshAll();
   };
 
-  /* Asignar diseño a la selección actual en lote */
-  const doSetDesign = async () => {
-    if (!selected.size) return;
-    if (bulkBusy) return;
+  /* Asignar (o quitar) diseño a los QR editables de la selección */
+  const doSetDesign = async (designId) => {
+    if (!modifiablePicked.length || bulkBusy) return;
+    setMenu(null);
     setBulkBusy('design');
     try {
       const { data } = await api.patch('/admin/qrs/bulk/design', {
-        qr_ids: [...selected.keys()],
-        design_id: bulkDesignId === null ? null : bulkDesignId,
+        qr_ids: modifiablePicked.map((x) => x.id),
+        design_id: designId,
       });
       if (data && data.ok) {
         toast.success(data.message || `Diseño asignado a ${data.ok} QR`);
@@ -500,33 +656,6 @@ export const AdminQrInventory = () => {
       toast.error(e?.response?.data?.error || 'No se pudo asignar el diseño');
     } finally {
       setBulkBusy(null);
-      setBulkDesignId(null);
-    }
-  };
-
-  /* Asignar diseño y exportar a PDF en un solo archivo */
-  const doSetDesignAndExportPdf = async () => {
-    if (!selected.size) return;
-    if (bulkBusy) return;
-    setBulkBusy('design');
-    try {
-      const { data } = await api.patch('/admin/qrs/bulk/design', {
-        qr_ids: [...selected.keys()],
-        design_id: bulkDesignId === null ? null : bulkDesignId,
-      });
-      if (data && data.ok) {
-        await downloadBlob(`/admin/qrs/export/pdf?ids=${[...selected.keys()].join(',')}`, `qrs-diseno-${bulkDesignId ?? 'sin-diseno'}.pdf`);
-        toast.success(`${data.ok} QR con diseño asignados y exportados a PDF`);
-        clearSelection();
-        refreshAll();
-      } else {
-        toast.error(data?.error || 'No se pudo asignar el diseño');
-      }
-    } catch (e) {
-      toast.error(e?.response?.data?.error || 'No se pudo asignar el diseño y exportar');
-    } finally {
-      setBulkBusy(null);
-      setBulkDesignId(null);
     }
   };
 
@@ -537,12 +666,14 @@ export const AdminQrInventory = () => {
   };
 
   /* Crear */
-  const openCreate = () => { setCreated(null); setCreateQty(1); setCreateOpen(true); };
+  const openCreate = () => { setCreated(null); setCreateQty(1); setCreateDone(0); setCreateOpen(true); };
   const closeCreate = () => { if (!createBusy) { setCreateOpen(false); setCreated(null); } };
+  const bumpQty = (delta) => setCreateQty((v) => Math.min(100, Math.max(1, (Number(v) || 1) + delta)));
 
   const doCreate = async () => {
     const qty = Math.min(100, Math.max(1, Number(createQty) || 1));
     setCreateBusy(true);
+    setCreateDone(0);
     let made = 0;
     let last = null;
     try {
@@ -550,6 +681,7 @@ export const AdminQrInventory = () => {
         const { data } = await api.post('/admin/qrs/create');
         last = data?.identifier || data;
         made += 1;
+        setCreateDone(made);
       }
     } catch (e) {
       toast.error(e?.response?.data?.error || `No se pudo crear el QR${made ? ` (se crearon ${made})` : ''}`);
@@ -651,6 +783,7 @@ export const AdminQrInventory = () => {
   const openDetail = async (id) => {
     const reqId = ++detailReq.current;
     setDetail(null);
+    setHistory([]);
     setDetailImage(null);
     setDetailLoading(true);
     setDetailOpen(true);
@@ -658,6 +791,7 @@ export const AdminQrInventory = () => {
       const { data } = await api.get(`/admin/qrs/${id}`);
       if (reqId !== detailReq.current) return;
       setDetail(data.identifier || null);
+      setHistory(data.history || []);
       try {
         const res = await api.get(`/admin/qrs/${id}/qr`, { responseType: 'blob' });
         if (reqId === detailReq.current) setDetailImage(URL.createObjectURL(new Blob([res.data], { type: 'image/png' })));
@@ -699,29 +833,33 @@ export const AdminQrInventory = () => {
     }
   };
 
-  /* Exportar selección */
+  /* Exportar selección (pdf | csv | zip) */
   const exportAs = async (format) => {
     if (!selected.size) return;
+    const count = selected.size;
     setExportBusy(true);
+    setMenu(null);
     setLastExport(null);
     try {
-      const params = new URLSearchParams({
+      const qs = new URLSearchParams({
         ids: [...selected.keys()].join(','),
         format,
         size: stickerSize || '5x5',
-        quantity: selected.size,
+        quantity: count,
       });
-      if (stickerWidth) params.set('width_mm', stickerWidth);
-      if (stickerHeight) params.set('height_mm', stickerHeight);
-      if (format === 'pdf' && stickerDesignId) params.set('design_id', stickerDesignId);
-      const fileName = `stickers-${stickerSize || '5x5'}mm-${format}`;
-      await downloadBlob(`/admin/qrs/export/${format}?${params.toString()}`, fileName);
-      setLastExport({ format, count: selected.size, fileName, ok: true });
-      toast.success(`${selected.size} QR exportados a ${format.toUpperCase()}`);
+      if (stickerSize === 'custom') {
+        if (stickerWidth) qs.set('width_mm', stickerWidth);
+        if (stickerHeight) qs.set('height_mm', stickerHeight);
+      }
+      const fileName = `qrs-${new Date().toISOString().slice(0, 10)}.${format}`;
+      await downloadBlob(`/admin/qrs/export/${format}?${qs.toString()}`, fileName);
+      setLastExport({ format, count, fileName, ok: true });
+      toast.success(`${count} QR exportados a ${format.toUpperCase()}`);
       clearSelection();
     } catch (e) {
-      setLastExport({ format, count: selected.size, fileName: null, ok: false, error: e?.response?.data?.error || 'No se pudo exportar' });
-      toast.error(e?.response?.data?.error || 'No se pudo exportar');
+      const msg = e?.response?.data?.error || 'No se pudo exportar';
+      setLastExport({ format, count, fileName: null, ok: false, error: msg });
+      toast.error(msg);
     } finally {
       setExportBusy(false);
     }
@@ -729,8 +867,8 @@ export const AdminQrInventory = () => {
 
   const s = stats || {};
   const busyAny = exportBusy || !!bulkBusy;
-  const barBtn = 'focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40';
-  const barGlass = `${barBtn} border border-white/20 bg-white/10 hover:bg-white/20`;
+  const barBtn = 'focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40';
+  const barGlass = `${barBtn} border border-white/20 bg-white/10 text-white hover:bg-white/20`;
 
   return (
     <div className="space-y-5">
@@ -749,10 +887,9 @@ export const AdminQrInventory = () => {
       />
 
       {/* Resumen que también filtra */}
-      <div role="group" aria-label="Filtrar por estado" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div role="group" aria-label="Filtrar por estado" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {VIEWS.map((v, i) => {
           const active = view === v.id;
-          const n = v.count(s);
           const Icon = v.icon;
           return (
             <button
@@ -767,20 +904,27 @@ export const AdminQrInventory = () => {
                   : 'border-border bg-white hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-soft'
               }`}
             >
-              <span
-                className={`flex h-9 w-9 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 ${
-                  active ? 'bg-white/20 text-white' : 'bg-brand-500/10 text-brand-500'
-                }`}
-              >
-                <Icon size={18} aria-hidden="true" />
-              </span>
-              <p className={`mt-3 text-xs font-medium ${active ? 'text-white/80' : 'text-text-secondary'}`}>{v.label}</p>
-              <p className={`mt-0.5 text-2xl font-bold tracking-tight ${active ? 'text-white' : 'text-neutral-900'}`}>{n ?? '—'}</p>
+              <div className="flex items-start justify-between gap-2">
+                <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 ${
+                    active ? 'bg-white/20 text-white' : 'bg-brand-500/10 text-brand-500'
+                  }`}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+                {active && <Check size={16} className="text-white/80" aria-hidden="true" />}
+              </div>
+              <p className={`mt-3 text-2xl font-bold tracking-tight tabular-nums ${active ? 'text-white' : 'text-neutral-900'}`}>
+                <CountUp value={v.count(s)} />
+              </p>
+              <p className={`mt-0.5 text-sm font-semibold ${active ? 'text-white' : 'text-neutral-900'}`}>{v.label}</p>
+              <p className={`text-xs ${active ? 'text-white/70' : 'text-text-secondary'}`}>{v.hint}</p>
             </button>
           );
         })}
       </div>
 
+      {/* Búsqueda y filtros */}
       <div className={`${panel} flex flex-col gap-3 p-3 shadow-soft sm:flex-row sm:items-center lg:p-4`}>
         <div className="relative flex-1" role="search">
           <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" aria-hidden="true" />
@@ -796,7 +940,7 @@ export const AdminQrInventory = () => {
               type="button"
               onClick={() => setInput('')}
               aria-label="Borrar búsqueda"
-              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary hover:bg-brand-50 hover:text-neutral-900"
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-brand-50 hover:text-neutral-900"
             >
               <X size={15} aria-hidden="true" />
             </button>
@@ -807,7 +951,7 @@ export const AdminQrInventory = () => {
           {Object.entries(PRINT_STATUS).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}
         </select>
         {hasFilters && (
-          <button type="button" onClick={clearFilters} className="btn-ghost flex-none px-3 py-2 text-sm">
+          <button type="button" onClick={clearFilters} className="btn-ghost flex-none px-3 py-2 text-sm animate-fade-in">
             <X size={16} aria-hidden="true" /> Quitar filtros
           </button>
         )}
@@ -822,24 +966,27 @@ export const AdminQrInventory = () => {
       )}
 
       {loading && qrs.length === 0 && !error && (
-        <div className="grid animate-pulse gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
-          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-72 rounded-2xl bg-border/60" />)}
-        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Cargando códigos QR">
+          {[0, 1, 2, 3, 4, 5].map((i) => <CardSkeleton key={i} />)}
+        </ul>
       )}
 
       {!loading && !error && qrs.length === 0 && (
         <div className={`${panel} flex animate-fade-in flex-col items-center p-12 text-center`}>
-          <span className="relative mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/10 text-brand-500">
+          <span className="relative mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-500/10 text-brand-500 animate-float">
             <span aria-hidden="true" className="absolute inset-0 rounded-2xl bg-brand-500/20 animate-pulse-ring" />
-            <QrCode size={24} aria-hidden="true" />
+            <QrCode size={28} aria-hidden="true" />
           </span>
-          <p className="text-sm font-semibold text-neutral-900">{hasFilters ? 'Ningún QR coincide' : 'Aún no hay códigos QR'}</p>
+          <p className="text-base font-semibold text-neutral-900">{hasFilters ? 'Ningún QR coincide' : 'Aún no hay códigos QR'}</p>
+          <p className="mt-1 max-w-xs text-sm text-text-secondary">
+            {hasFilters ? 'Prueba con otra búsqueda o quita los filtros para ver todo el inventario.' : 'Crea el primero y quedará listo para vincular a un usuario.'}
+          </p>
           {hasFilters ? (
-            <button type="button" onClick={clearFilters} className="btn-outline mt-4 px-4 py-2 text-sm">
+            <button type="button" onClick={clearFilters} className="btn-outline mt-5 px-4 py-2 text-sm">
               <X size={16} aria-hidden="true" /> Quitar filtros
             </button>
           ) : (
-            <button type="button" onClick={openCreate} className="btn-primary mt-4 px-4 py-2 text-sm">
+            <button type="button" onClick={openCreate} className="btn-primary mt-5 px-4 py-2 text-sm">
               <Plus size={16} aria-hidden="true" /> Crear el primero
             </button>
           )}
@@ -848,26 +995,30 @@ export const AdminQrInventory = () => {
 
       {qrs.length > 0 && !error && (
         <>
-          <div className="flex items-center justify-between gap-3 px-1 text-xs text-text-secondary">
-            <label className={`inline-flex items-center gap-2 ${qrs.length ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-xs text-text-secondary">
+            <label className="inline-flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={allSelected}
-                disabled={!qrs.length}
+                ref={(el) => { if (el) el.indeterminate = someSelected; }}
                 onChange={toggleAll}
-                className="h-4 w-4 rounded border-brand-500 text-brand-500 focus:ring-0"
+                className="h-4 w-4 cursor-pointer rounded border-brand-500 text-brand-500 focus:ring-0"
               />
-              Seleccionar esta página
-              {qrs.length > 0 && (
-                <span className="text-text-muted">({modifiable.length} modificables · {qrs.length - modifiable.length} vinculados)</span>
-              )}
+              <span className="font-medium text-neutral-900">Seleccionar esta página</span>
+              <span className="text-text-muted">({modifiable.length} editables · {qrs.length - modifiable.length} vinculados)</span>
             </label>
-            <span aria-live="polite">
-              <span className="font-semibold text-neutral-900">{pagination.total}</span> {pagination.total === 1 ? 'código' : 'códigos'}
+            <span aria-live="polite" className="flex items-center gap-2">
+              {selected.size === 0 && <span className="hidden text-text-muted sm:inline">Marca QR para exportar o gestionar en lote ·</span>}
+              <span><span className="font-semibold text-neutral-900">{pagination.total}</span> {pagination.total === 1 ? 'código' : 'códigos'}</span>
             </span>
           </div>
 
-          <ul className={`grid gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3 ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+          {/* Indicador de recarga sin tapar el contenido */}
+          <div className="-my-2 h-0.5 overflow-hidden rounded-full" aria-hidden="true">
+            {loading && <div className="h-full w-full animate-pulse rounded-full bg-brand-500/70" />}
+          </div>
+
+          <ul className={`grid gap-4 transition-opacity duration-200 sm:grid-cols-2 xl:grid-cols-3 ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
             {qrs.map((qr, i) => (
               <QrCard
                 key={qr.id}
@@ -889,135 +1040,231 @@ export const AdminQrInventory = () => {
           </ul>
 
           {pagination.pages > 1 && (
-            <div className="flex items-center justify-center gap-3 text-xs text-text-secondary">
-              <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="btn-outline px-3 py-2 text-sm">
+            <nav className="flex items-center justify-center gap-3 text-xs text-text-secondary" aria-label="Paginación">
+              <button type="button" disabled={page <= 1} onClick={() => goPage(Math.max(1, page - 1))} className="btn-outline px-3 py-2 text-sm">
                 <ChevronLeft size={16} aria-hidden="true" /> Anterior
               </button>
-              <span className="min-w-16 text-center font-medium">{page} / {pagination.pages}</span>
-              <button type="button" disabled={page >= pagination.pages} onClick={() => setPage((p) => Math.min(pagination.pages, p + 1))} className="btn-outline px-3 py-2 text-sm">
+              <span className="min-w-20 text-center font-medium">Página {page} de {pagination.pages}</span>
+              <button type="button" disabled={page >= pagination.pages} onClick={() => goPage(Math.min(pagination.pages, page + 1))} className="btn-outline px-3 py-2 text-sm">
                 Siguiente <ChevronRight size={16} aria-hidden="true" />
               </button>
-            </div>
+            </nav>
           )}
         </>
       )}
 
-      {/* Barra de selección */}
+      {/* ───────── Barra de acciones en lote ───────── */}
       {selected.size > 0 && (
-        <div className="sticky bottom-4 z-20 flex animate-slide-up flex-col gap-2 rounded-2xl border border-white/10 bg-brand-900/95 p-2.5 text-white shadow-card backdrop-blur lg:flex-row lg:items-center lg:justify-between lg:p-3">
-          <div className="flex items-center gap-2 text-sm">
-            <button type="button" onClick={clearSelection} className="text-xs font-semibold text-white/70 underline underline-offset-2 hover:text-white">
-              Quitar
+        <div
+          ref={barRef}
+          className="sticky bottom-4 z-30 flex animate-slide-up flex-col gap-3 rounded-2xl border border-white/10 bg-brand-900/95 p-3 text-white shadow-card backdrop-blur lg:flex-row lg:items-center lg:justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 min-w-9 items-center justify-center rounded-xl bg-white/15 px-2 text-sm font-bold tabular-nums">
+              {selected.size}
+            </span>
+            <div className="min-w-0 leading-tight">
+              <p className="text-sm font-semibold">{selected.size === 1 ? 'QR seleccionado' : 'QR seleccionados'}</p>
+              <p className="text-[11px] text-white/60">
+                {modifiablePicked.length} editables{linkedCount > 0 ? ` · ${linkedCount} vinculados (solo exportar)` : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={clearSelection}
+              className="focus-ring ml-auto inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white lg:ml-1"
+            >
+              <X size={14} aria-hidden="true" /> Quitar
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-            {/* Configuración de impresión de stickers (tamaño y cantidad) */}
-            <div className="flex items-center gap-2 flex-wrap min-w-[200px]">
-              <select
-                value={stickerSize}
-                onChange={(e) => setStickerSize(e.target.value)}
-                aria-label="Tamaño sticker"
-                className="input !py-2 !px-2 !text-xs sm:!text-sm bg-white border border-brand-200 text-neutral-900 focus:ring-brand-500"
-              >
-                <option value="5x5">5×5 cm</option>
-                <option value="50x100">50×100 cm</option>
-                <option value="100x100">100×100 cm</option>
-                <option value="custom">Personalizado</option>
-              </select>
-              {stickerSize === 'custom' && (
-                <>
-                  <input
-                    type="number"
-                    value={stickerWidth}
-                    onChange={(e) => setStickerWidth(e.target.value)}
-                    placeholder="Ancho mm"
-                    aria-label="Ancho sticker mm"
-                    className="input !py-2 !px-2 !text-xs w-20 bg-white border border-brand-200 text-neutral-900 focus:ring-brand-500"
-                  />
-                  <span className="text-[10px] text-text-secondary">×</span>
-                  <input
-                    type="number"
-                    value={stickerHeight}
-                    onChange={(e) => setStickerHeight(e.target.value)}
-                    placeholder="Alto mm"
-                    aria-label="Alto sticker mm"
-                    className="input !py-2 !px-2 !text-xs w-20 bg-white border border-brand-200 text-neutral-900 focus:ring-brand-500"
-                  />
-                </>
-              )}
-            </div>
-
-            <Sep />
-
-            <button type="button" onClick={() => exportAs('csv')} disabled={busyAny} className={barGlass}>
-              <FileText size={13} aria-hidden="true" />
-              <span className="hidden sm:inline ml-1">CSV</span>
-            </button>
-            <button type="button" onClick={() => exportAs('zip')} disabled={busyAny} className={barGlass}>
-              <Download size={13} aria-hidden="true" />
-              <span className="hidden sm:inline ml-1">ZIP</span>
-            </button>
-
-            <Sep />
-
-            <div className="flex items-center gap-1.5">
-              <select
-                value={stickerFormat}
-                onChange={(e) => setStickerFormat(e.target.value)}
-                disabled={busyAny || selected.size === 0}
-                aria-label="Formato de sticker"
-                className="input !py-2 !px-2 !text-xs sm:!text-sm bg-white border border-brand-200 text-brand-700 focus:ring-brand-500"
-              >
-                <option value="pdf">PDF</option>
-                <option value="png">PNG</option>
-              </select>
-              {stickerFormat === 'pdf' && designs.length > 0 && (
-                <select
-                  value={stickerDesignId ?? ''}
-                  onChange={(e) => setStickerDesignId(e.target.value === '' ? null : Number(e.target.value))}
-                  disabled={busyAny || selected.size === 0}
-                  aria-label="Diseño para PDF"
-                  className="input !py-2 !px-2 !text-xs sm:!text-sm bg-white border border-brand-200 text-brand-700 focus:ring-brand-500"
-                >
-                  {designs.map((d) => (
-                    <option key={d.id} value={d.id}>{d.name}</option>
-                  ))}
-                </select>
-              )}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Exportar */}
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => {
-                  const picked = [...selected.values()];
-                  if (picked.length === 0) return;
-                  setStickerBulkExportOpen(true);
-                }}
-                disabled={busyAny || selected.size === 0}
-                className={`${barBtn} border border-emerald-300/40 bg-emerald-900/40 text-emerald-200 hover:bg-emerald-900/70`}
+                onClick={() => setMenu(menu === 'export' ? null : 'export')}
+                disabled={busyAny}
+                className={barGlass}
+                aria-label="Exportar"
+                aria-haspopup="true"
+                aria-expanded={menu === 'export'}
               >
-                <QrCode size={13} aria-hidden="true" />
-                <span className="hidden sm:inline ml-1">Stickers{selected.size ? ` (${selected.size})` : ''}</span>
+                {exportBusy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
+                <span className="hidden sm:inline">Exportar</span>
+                <ChevronDown size={12} className={`transition-transform ${menu === 'export' ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
+
+              {menu === 'export' && (
+                <div className="absolute bottom-full right-0 z-40 mb-2 w-72 animate-fade-in rounded-2xl border border-border bg-white p-2 text-neutral-900 shadow-card lg:right-auto lg:left-0">
+                  <p className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted">Formato</p>
+                  {EXPORT_FORMATS.map((f) => {
+                    const FIcon = f.icon;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => exportAs(f.id)}
+                        disabled={exportBusy}
+                        className="focus-ring flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50 disabled:opacity-60"
+                      >
+                        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                          <FIcon size={15} aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold">{f.label}</span>
+                          <span className="block text-xs text-text-secondary">{f.desc}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {picked.length === 1 && (
+                    <button
+                      type="button"
+                      onClick={() => { setMenu(null); downloadQr(picked[0]); }}
+                      className="focus-ring flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50"
+                    >
+                      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                        <ImageIcon size={15} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold">PNG</span>
+                        <span className="block text-xs text-text-secondary">Imagen del código QR</span>
+                      </span>
+                    </button>
+                  )}
+
+                  <div className="mt-1 border-t border-border px-2 pb-1.5 pt-2.5">
+                    <label htmlFor="sticker-size" className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                      Tamaño del sticker
+                    </label>
+                    <select
+                      id="sticker-size"
+                      value={stickerSize}
+                      onChange={(e) => setStickerSize(e.target.value)}
+                      className="input mt-1 !py-1.5 !text-xs"
+                    >
+                      <option value="5x5">5×5 cm</option>
+                      <option value="50x100">50×100 cm</option>
+                      <option value="100x100">100×100 cm</option>
+                      <option value="custom">Personalizado</option>
+                    </select>
+                    {stickerSize === 'custom' && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={1}
+                          value={stickerWidth}
+                          onChange={(e) => setStickerWidth(e.target.value)}
+                          placeholder="Ancho mm"
+                          aria-label="Ancho del sticker en mm"
+                          className="input !py-1.5 !text-xs"
+                        />
+                        <span className="text-xs text-text-secondary">×</span>
+                        <input
+                          type="number"
+                          min={1}
+                          value={stickerHeight}
+                          onChange={(e) => setStickerHeight(e.target.value)}
+                          placeholder="Alto mm"
+                          aria-label="Alto del sticker en mm"
+                          className="input !py-1.5 !text-xs"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <Sep />
-
-            <Sep />
-
-            <button type="button" onClick={() => runBulk('activate', activatable)} disabled={busyAny || !activatable.length} className={`${barBtn} border border-emerald-300/40 bg-emerald-900/40 text-emerald-200 hover:bg-emerald-900/70`}>
-              {bulkBusy === 'activate' ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Power size={13} aria-hidden="true" />}
-              <span className="hidden sm:inline ml-1">Activar{activatable.length ? ` (${activatable.length})` : ''}</span>
+            {/* Acción destacada */}
+            <button
+              type="button"
+              onClick={() => setStickerBulkExportOpen(true)}
+              disabled={busyAny}
+              className={`${barBtn} bg-white text-brand-700 shadow-soft hover:bg-brand-50`}
+              aria-label={`Stickers PDF (${selected.size})`}
+            >
+              <QrCode size={14} aria-hidden="true" />
+              <span className="hidden sm:inline">Stickers PDF ({selected.size})</span>
             </button>
-            <button type="button" onClick={() => runBulk('deactivate', deactivatable)} disabled={busyAny || !deactivatable.length} className={`${barBtn} border border-amber-300/40 bg-amber-900/40 text-amber-200 hover:bg-amber-900/70`}>
-              {bulkBusy === 'deactivate' ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <PowerOff size={13} aria-hidden="true" />}
-              <span className="hidden sm:inline ml-1">Desactivar{deactivatable.length ? ` (${deactivatable.length})` : ''}</span>
+
+            {/* Asignar diseño */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenu(menu === 'design' ? null : 'design')}
+                disabled={busyAny || !modifiablePicked.length}
+                className={barGlass}
+                aria-label="Asignar diseño"
+                aria-haspopup="true"
+                aria-expanded={menu === 'design'}
+                title={modifiablePicked.length ? 'Asignar diseño a los QR editables' : 'Los QR vinculados no se pueden modificar'}
+              >
+                {bulkBusy === 'design' ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Palette size={14} aria-hidden="true" />}
+                <span className="hidden sm:inline">Diseño</span>
+                <ChevronDown size={12} className={`transition-transform ${menu === 'design' ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+
+              {menu === 'design' && (
+                <div className="absolute bottom-full right-0 z-40 mb-2 w-64 animate-fade-in rounded-2xl border border-border bg-white p-2 text-neutral-900 shadow-card lg:right-auto lg:left-0">
+                  <p className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                    Asignar a {modifiablePicked.length} {modifiablePicked.length === 1 ? 'QR' : 'QR'}
+                  </p>
+                  <div className="custom-scrollbar max-h-56 overflow-y-auto">
+                    {designsLoading && (
+                      <p className="flex items-center gap-2 px-2 py-3 text-xs text-text-secondary">
+                        <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Cargando diseños…
+                      </p>
+                    )}
+                    {!designsLoading && designs.length === 0 && (
+                      <p className="px-2 py-3 text-xs text-text-secondary">No hay diseños disponibles.</p>
+                    )}
+                    {!designsLoading && designs.filter((d) => d.is_available !== false).map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => doSetDesign(d.id)}
+                        className="focus-ring flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-brand-50"
+                      >
+                        {d.image_url ? (
+                          <img src={d.image_url} alt="" className="h-8 w-8 flex-none rounded-lg border border-border object-cover" />
+                        ) : (
+                          <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                            <Palette size={15} aria-hidden="true" />
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{d.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => doSetDesign(null)}
+                    className="focus-ring mt-1 flex w-full items-center gap-3 rounded-xl border-t border-border px-2 pb-2 pt-3 text-left text-sm text-text-secondary transition-colors hover:text-rose-700"
+                  >
+                    <X size={15} aria-hidden="true" /> Quitar diseño
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <Divider />
+
+            <button type="button" onClick={() => runBulk('activate', activatable)} disabled={busyAny || !activatable.length} className={`${barBtn} border border-emerald-300/40 bg-emerald-900/40 text-emerald-200 hover:bg-emerald-900/70`} aria-label="Activar">
+              {bulkBusy === 'activate' ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Power size={14} aria-hidden="true" />}
+              <span className="hidden sm:inline">Activar{activatable.length ? ` (${activatable.length})` : ''}</span>
+            </button>
+            <button type="button" onClick={() => runBulk('deactivate', deactivatable)} disabled={busyAny || !deactivatable.length} className={`${barBtn} border border-amber-300/40 bg-amber-900/40 text-amber-200 hover:bg-amber-900/70`} aria-label="Desactivar">
+              {bulkBusy === 'deactivate' ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <PowerOff size={14} aria-hidden="true" />}
+              <span className="hidden sm:inline">Desactivar{deactivatable.length ? ` (${deactivatable.length})` : ''}</span>
             </button>
 
-            <Sep />
+            <Divider />
 
-            <button type="button" onClick={() => setDeleteTarget(deletable)} disabled={busyAny || !deletable.length} className={`${barBtn} border border-rose-300/40 bg-rose-900/40 text-rose-200 hover:bg-rose-900/70`}>
-              <Trash2 size={13} aria-hidden="true" />
-              <span className="hidden sm:inline ml-1">Eliminar{deletable.length ? ` (${deletable.length})` : ''}</span>
+            <button type="button" onClick={() => setDeleteTarget(deletable)} disabled={busyAny || !deletable.length} className={`${barBtn} border border-rose-300/40 bg-rose-900/40 text-rose-200 hover:bg-rose-900/70`} aria-label="Eliminar">
+              <Trash2 size={14} aria-hidden="true" />
+              <span className="hidden sm:inline">Eliminar{deletable.length ? ` (${deletable.length})` : ''}</span>
             </button>
           </div>
         </div>
@@ -1025,27 +1272,29 @@ export const AdminQrInventory = () => {
 
       {/* ───────── Resumen de exportación ───────── */}
       {lastExport && (
-        <div className={`rounded-xl border p-4 flex items-center gap-3 ${
-          lastExport.ok ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60'
-        }`}>
-          {lastExport.ok ? <CheckCircle2 size={18} className="text-emerald-600 flex-none" aria-hidden="true" /> : <AlertTriangle size={18} className="text-rose-600 flex-none" aria-hidden="true" />}
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-neutral-900">
-              {lastExport.ok ? 'Exportación completada' : 'Exportación fallida'}
-            </p>
-            <p className="text-xs text-text-secondary">
+        <div
+          role="status"
+          className={`flex animate-fade-in items-center gap-3 rounded-2xl border p-4 ${
+            lastExport.ok ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60'
+          }`}
+        >
+          {lastExport.ok
+            ? <CheckCircle2 size={18} className="flex-none text-emerald-600" aria-hidden="true" />
+            : <AlertTriangle size={18} className="flex-none text-rose-600" aria-hidden="true" />}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-neutral-900">{lastExport.ok ? 'Exportación completada' : 'Exportación fallida'}</p>
+            <p className="truncate text-xs text-text-secondary">
               {lastExport.count} QR • {lastExport.format.toUpperCase()}{lastExport.fileName ? ` • ${lastExport.fileName}` : ''}{lastExport.error ? ` — ${lastExport.error}` : ''}
             </p>
           </div>
-          {!lastExport.ok && lastExport.error && (
-            <button
-              type="button"
-              onClick={() => setLastExport(null)}
-              className="text-xs text-rose-600 hover:text-rose-800 underline underline-offset-4"
-            >
-              Descartar
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setLastExport(null)}
+            aria-label="Cerrar aviso"
+            className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-white hover:text-neutral-900"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
         </div>
       )}
 
@@ -1105,6 +1354,29 @@ export const AdminQrInventory = () => {
               </div>
             </div>
 
+            {/* Historial de movimientos */}
+            <div className="rounded-xl border border-border bg-neutral-50/60 p-3">
+              <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                <History size={13} aria-hidden="true" /> Historial
+              </p>
+              {history.length === 0 ? (
+                <p className="text-xs text-text-secondary">Sin movimientos registrados.</p>
+              ) : (
+                <ol className="custom-scrollbar max-h-44 overflow-y-auto pr-1">
+                  {history.map((h, i) => (
+                    <li key={h.id} className="relative flex gap-3 pb-3 last:pb-0">
+                      {i < history.length - 1 && <span aria-hidden="true" className="absolute left-[5px] top-3 h-full w-px bg-border" />}
+                      <span aria-hidden="true" className="relative mt-1 h-[11px] w-[11px] flex-none rounded-full border-2 border-brand-500 bg-white" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-neutral-900">{historyLabel(h)}</p>
+                        <p className="text-xs text-text-secondary">{fmtDate(h.created_at)}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+
             <div className="flex flex-wrap justify-between gap-3 border-t border-border pt-4">
               <div className="flex gap-2">
                 <button type="button" onClick={() => downloadQr(detail)} className="btn-outline px-3 py-2 text-xs">
@@ -1153,23 +1425,72 @@ export const AdminQrInventory = () => {
         ) : (
           <div className="space-y-5">
             <div>
-              <label htmlFor="create-qty" className="mb-1.5 block text-sm font-medium text-neutral-900">¿Cuántos QR?</label>
-              <input
-                id="create-qty"
-                type="number"
-                min={1}
-                max={100}
-                value={createQty}
-                onChange={(e) => setCreateQty(e.target.value)}
-                className="input !w-28"
-              />
-              <p className="mt-1.5 text-xs text-text-secondary">Máximo 100. Se crean sin asignar y los vinculas después.</p>
+              <label htmlFor="create-qty" className="mb-2 block text-sm font-medium text-neutral-900">¿Cuántos QR quieres crear?</label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => bumpQty(-1)}
+                  disabled={createBusy || Number(createQty) <= 1}
+                  aria-label="Disminuir cantidad"
+                  className="btn-outline h-10 w-10 flex-none !p-0"
+                >
+                  <Minus size={16} aria-hidden="true" />
+                </button>
+                <input
+                  id="create-qty"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={createQty}
+                  onChange={(e) => setCreateQty(e.target.value)}
+                  disabled={createBusy}
+                  className="input !w-24 text-center text-lg font-semibold"
+                />
+                <button
+                  type="button"
+                  onClick={() => bumpQty(1)}
+                  disabled={createBusy || Number(createQty) >= 100}
+                  aria-label="Aumentar cantidad"
+                  className="btn-outline h-10 w-10 flex-none !p-0"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {[1, 5, 10, 25, 50, 100].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setCreateQty(n)}
+                    disabled={createBusy}
+                    className={`focus-ring rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                      Number(createQty) === n ? 'border-brand-500 bg-brand-500 text-white' : 'border-border bg-white text-text-secondary hover:border-brand-500/50 hover:text-brand-600'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-text-secondary">Máximo 100. Se crean sin asignar y los vinculas después.</p>
             </div>
+
+            {createBusy && (
+              <div className="animate-fade-in" role="status">
+                <div className="h-1.5 overflow-hidden rounded-full bg-brand-100">
+                  <div
+                    className="h-full rounded-full bg-brand-500 transition-all duration-300"
+                    style={{ width: `${Math.round((createDone / Math.max(1, Math.min(100, Number(createQty) || 1))) * 100)}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-xs text-text-secondary">Creando {createDone} de {Math.min(100, Number(createQty) || 1)}…</p>
+              </div>
+            )}
+
             <div className="flex justify-end gap-3">
               <button type="button" onClick={closeCreate} disabled={createBusy} className="btn-ghost px-4 py-2 text-sm">Cancelar</button>
               <button type="button" onClick={doCreate} disabled={createBusy} className="btn-primary px-4 py-2 text-sm">
                 {createBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-                {createBusy ? 'Creando…' : 'Crear'}
+                {createBusy ? 'Creando…' : `Crear ${Math.min(100, Math.max(1, Number(createQty) || 1))} QR`}
               </button>
             </div>
           </div>
@@ -1180,9 +1501,14 @@ export const AdminQrInventory = () => {
       <Modal isOpen={!!linkQr} onClose={closeLink} title="Vincular a un usuario">
         {linkQr && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-border bg-brand-50/50 p-3">
-              <p className="text-xs text-text-secondary">QR</p>
-              <p className="break-all font-mono text-sm font-semibold text-neutral-900">{linkQr.value}</p>
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-brand-50/50 p-3">
+              <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-white text-brand-600 shadow-sm">
+                <QrCode size={18} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs text-text-secondary">QR a vincular</p>
+                <p className="break-all font-mono text-sm font-semibold text-neutral-900">{linkQr.value}</p>
+              </div>
             </div>
 
             <div>
@@ -1221,7 +1547,7 @@ export const AdminQrInventory = () => {
                   );
                 })}
               </ul>
-              <p className="mt-1.5 text-xs text-text-secondary">Solo usuarios sin un QR vigente.</p>
+              <p className="mt-1.5 text-xs text-text-secondary">Solo aparecen usuarios sin un QR vigente.</p>
             </div>
 
             <div className="flex justify-end gap-3">
@@ -1239,10 +1565,13 @@ export const AdminQrInventory = () => {
       <Modal isOpen={!!unlinkQr} onClose={() => (unlinkBusy ? null : setUnlinkQr(null))} title="Desvincular QR">
         {unlinkQr && (
           <div className="space-y-5">
-            <p className="text-sm leading-relaxed text-text-secondary">
-              El QR <span className="font-mono font-semibold text-neutral-900">{unlinkQr.value}</span> dejará de estar asociado
-              a <span className="font-semibold text-neutral-900">{unlinkQr.user?.email || 'su usuario'}</span> y quedará desactivado.
-            </p>
+            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-amber-800">
+              <AlertTriangle size={18} className="mt-0.5 flex-none" aria-hidden="true" />
+              <p className="text-sm leading-relaxed">
+                El QR <span className="break-all font-mono font-semibold">{unlinkQr.value}</span> dejará de estar asociado
+                a <span className="font-semibold">{unlinkQr.user?.email || 'su usuario'}</span> y quedará desactivado.
+              </p>
+            </div>
             <div className="flex justify-end gap-3">
               <button type="button" onClick={() => setUnlinkQr(null)} disabled={unlinkBusy} className="btn-ghost px-4 py-2 text-sm">Cancelar</button>
               <button type="button" onClick={doUnlink} disabled={unlinkBusy} className="btn-danger px-4 py-2 text-sm">
@@ -1268,6 +1597,15 @@ export const AdminQrInventory = () => {
                 . Esta acción no se puede deshacer.
               </p>
             </div>
+            {deleteTarget.length > 1 && (
+              <ul className="custom-scrollbar flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                {deleteTarget.map((x) => (
+                  <li key={x.id} className="rounded-md border border-border bg-neutral-50 px-2 py-0.5 font-mono text-[11px] text-text-secondary">
+                    {x.value.slice(-8)}
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="flex justify-end gap-3">
               <button type="button" onClick={() => setDeleteTarget(null)} disabled={bulkBusy === 'delete'} className="btn-ghost px-4 py-2 text-sm">Cancelar</button>
               <button type="button" onClick={confirmDelete} disabled={bulkBusy === 'delete'} className="btn-danger px-4 py-2 text-sm">
@@ -1291,7 +1629,7 @@ export const AdminQrInventory = () => {
         isOpen={stickerBulkExportOpen}
         onClose={() => setStickerBulkExportOpen(false)}
         qrs={[...selected.values()]}
-        format={stickerFormat}
+        format="pdf"
       />
     </div>
   );
