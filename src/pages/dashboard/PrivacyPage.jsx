@@ -9,7 +9,7 @@ import { PageTitle, PageLoader } from '../../components/DashPage';
 import {
   User, Image as ImageIcon, AlertTriangle, Stethoscope, Pill, FileText, Save, EyeOff, Eye,
   Calendar, Ruler, Scale, Baby, Settings, Phone, Shield, IdCard, Heart, Droplet, Bell,
-  Sparkles, ArrowRight,
+  Sparkles, ArrowRight, RotateCcw,
 } from 'lucide-react';
 
 const panel = 'rounded-2xl border border-border bg-white shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]';
