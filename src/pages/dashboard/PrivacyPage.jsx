@@ -227,6 +227,7 @@ export const PrivacyPage = () => {
 
   const visibleDefs = fieldDefs.filter((f) => isPublic(f.key));
   const hiddenCount = fieldDefs.length - visibleDefs.length;
+  const publicKeys = visibleDefs.map((f) => f.key);
   const activePreset = presets.find((p) => sameSet(p.keys, publicKeys));
   const sensitiveVisible = visibleDefs.filter((f) => f.sensitive).length;
 
