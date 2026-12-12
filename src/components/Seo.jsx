@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 const SITE_NAME = 'Tu QR te Cuida';
 const SITE_URL = 'https://tuqrtecuida.com';
-const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
+const DEFAULT_IMAGE = `${SITE_URL}/logo.jpg`;
 const DEFAULT_DESCRIPTION =
   'Tu QR te Cuida: tu perfil digital de emergencia con código QR en Bogotá y zona sabana. Información médica, contactos de emergencia y stickers físicos para motociclistas, ciclistas, viajeros y mascotas.';
 
