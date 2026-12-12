@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<browserconfig>
+  <msapplication>
+    <tile>
+      <square70x70logo src="/favicon-16x16.png"/>
+      <square150x150logo src="/apple-touch-icon.png"/>
+      <square310x310logo src="/og-image.png"/>
+      <wide310x150logo src="/og-image.png"/>
+      <TileColor>#9F1239</TileColor>
+    </tile>
+  </msapplication>
+</browserconfig>

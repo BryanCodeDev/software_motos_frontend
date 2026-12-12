@@ -112,8 +112,16 @@ export const Products = () => {
   return (
     <div className="min-h-screen">
       <Seo
-        title="Tu QR Te Cuida — Stickers QR personalizados"
-        description="Paquete de 2 stickers personalizados con tu código QR único de emergencia. Pago único, sin suscripción."
+        title="Stickers QR personalizados"
+        description="Compra stickers físicos con tu código QR de emergencia en Bogotá, Facatativá, Bojacá, Mosquera, Madrid y Funza. Pack de 2 stickers con diseño a tu elección. Pago único, sin suscripción. Ideal para motociclistas, ciclistas, viajeros y mascotas."
+        url="/productos"
+        breadcrumbs={[
+          { name: 'Inicio', url: '/' },
+          { name: 'Stickers QR', url: '/productos' },
+        ]}
+        cities={['Bogotá', 'Facatativá', 'Bojacá', 'Mosquera', 'Madrid', 'Funza']}
+        image="https://tuqrtecuida.com/og-image.png"
+        imageAlt="Stickers QR personalizados de Tu QR te Cuida"
       />
       <PageHeader
         title="Stickers QR de emergencia"

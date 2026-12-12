@@ -6,11 +6,22 @@
 # Pagos: Mercado Pago
 
 User-agent: *
+Allow: /
+
+# Rutas privadas del panel y autenticación (no indexar)
 Disallow: /app/
 Disallow: /admin/
 Disallow: /auth/
 Disallow: /e/
+Disallow: /api/
+Disallow: /panel/
+Disallow: /checkout/
+Disallow: /cart/
+Disallow: /account/
 
-Allow: /
+# Archivos de sistema y construidos
+Disallow: /assets/
+Disallow: /node_modules/
 
-Sitemap: {{APP_URL}}/sitemap.xml
+# Sitemap para Google Search Console y Bing
+Sitemap: https://tuqrtecuida.com/sitemap.xml

@@ -364,8 +364,10 @@ export const Home = () => {
     <div className="flex min-h-screen flex-col">
       <Seo
         title="Inicio"
-        description="Perfil de emergencia con código QR para motociclistas, familias y mascotas en Colombia. Si no puedes hablar, tu información habla por ti."
+        description="Perfil de emergencia con código QR para motociclistas, familias y mascotas en Bogotá, Facatativá, Bojacá, Mosquera, Madrid y Funza. Si no puedes hablar, tu información habla por ti."
         jsonLd={faqJsonLd}
+        breadcrumbs={[{ name: 'Inicio', url: '/' }]}
+        cities={['Bogotá', 'Facatativá', 'Bojacá', 'Mosquera', 'Madrid', 'Funza']}
       />
       <ScrollProgress />
 
@@ -641,6 +643,63 @@ export const Home = () => {
         </div>
       </section>
 
+      {/* COBERTURA LOCAL */}
+      <section id="cobertura" className="section bg-brand-900 text-white scroll-mt-20">
+        <div className="container-page relative overflow-hidden">
+          <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-700/30 blur-3xl animate-float" aria-hidden="true" />
+          <SectionHeading
+            eyebrow="Cobertura"
+            title="Disponible en Bogotá y toda la sabana occidental"
+            subtitle="Compra tus stickers y recibe en tu ciudad."
+          />
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6 mt-10">
+            {['Bogotá', 'Facatativá', 'Bojacá', 'Mosquera', 'Madrid', 'Funza'].map((city, i) => (
+              <li key={city} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm sm:text-base font-medium transition-all hover:bg-white/10 hover:border-brand-300/40">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-500 text-brand-900 text-xs font-bold">
+                  {i + 1}
+                </span>
+                {city}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8 text-center text-white/70 text-sm sm:text-base leading-relaxed">
+            Envía tus stickers físicos a cualquier ciudad de la sabana de Bogotá. Tu perfil de emergencia
+            está disponible las 24 horas, los 7 días de la semana, estés donde estés.
+          </p>
+        </div>
+      </section>
+
+      {/* NICHOS SEO */}
+      <section id="nichos" className="section section-alt scroll-mt-20">
+        <div className="container-page">
+          <SectionHeading
+            eyebrow="Para quién es Tu QR te Cuida"
+            title="Un perfil para cada estilo de vida"
+            subtitle="Desde motociclistas hasta viajeros y mascotas, todos necesitan un QR de emergencia."
+          />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mt-8">
+            {[
+              { icon: Bike, t: 'Motociclistas', d: 'Sticker en el casco o moto' },
+              { icon: PawPrint, t: 'Mascotas', d: 'Perfil veterinario y dueño' },
+              { icon: Backpack, t: 'Viajeros', d: 'Información en ruta' },
+              { icon: Users, t: 'Ciclistas', d: 'Sticker en la bici y casco' },
+              { icon: Mountain, t: 'Deportistas', d: 'Datos médicos al alcance' },
+              { icon: Baby, t: 'Niños', d: 'Contacto de los padres' },
+              { icon: HeartPulse, t: 'Adultos mayores', d: 'Alergias y medicamentos' },
+            ].map(({ icon: Icon, t, d }, i) => (
+              <Reveal key={t} delay={i * 0.06} className="h-full">
+                <div className="group h-full rounded-xl border border-border bg-white p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-brand-500/40 hover:shadow-soft">
+                  <div className="mb-3 flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-brand-500/10 text-brand-500 transition-all duration-300 group-hover:scale-110 group-hover:bg-brand-500 group-hover:text-white mx-auto">
+                    <Icon className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <h3 className="mb-1 text-sm font-bold text-neutral-900 sm:text-base">{t}</h3>
+                  <p className="text-xs leading-relaxed text-text-secondary">{d}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
