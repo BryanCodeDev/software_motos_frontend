@@ -8,7 +8,7 @@ import { Button } from '../../components/ui';
 import { PageTitle, PageLoader } from '../../components/DashPage';
 import {
   User, Image as ImageIcon, AlertTriangle, Stethoscope, Pill, FileText, Save, EyeOff, Eye,
-  Calendar, Ruler, Scale, Baby, Settings, Shield, IdCard, Heart, Droplet, Bell,
+  Calendar, Ruler, Scale, Baby, Settings, Phone, Shield, IdCard, Heart, Droplet, Bell,
   Sparkles, ArrowRight,
 } from 'lucide-react';
 
