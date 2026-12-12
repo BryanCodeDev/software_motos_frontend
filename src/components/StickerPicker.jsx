@@ -1,4 +1,4 @@
-// src/components/StickerPicker.jsx — selector de diseño (4) + color (variantes del diseño)
+// src/components/StickerPicker.jsx — selector de diseño (6) + color (variantes del diseño)
 import { Check } from 'lucide-react';
 import {
   STICKER_DESIGNS,

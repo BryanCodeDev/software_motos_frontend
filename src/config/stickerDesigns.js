@@ -1,5 +1,5 @@
 // src/config/stickerDesigns.js
-// 4 diseños × variantes de color. Imágenes en public/img/sticker-{N}-{color}.jpeg
+// 6 diseños × variantes de color. Imágenes en public/img/sticker-{N}-{color}.jpeg
 // El JSON es la única fuente de verdad (se copia igual al backend).
 import data from './stickerDesigns.json';
 
