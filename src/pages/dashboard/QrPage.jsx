@@ -398,9 +398,12 @@ export const QrPage = () => {
                 perfil de emergencia se hace únicamente escaneando el <strong>sticker físico</strong> que recibes al
                 completar tu compra.
               </p>
-              <Button to={routes.dashboardOrders} variant="primary" className="w-full mt-4" asChild>
+              <Link
+                to={routes.dashboardOrders}
+                className="w-full btn-primary mt-4"
+              >
                 <Package size={16} /> Pedir stickers físicos
-              </Button>
+              </Link>
               <WhatsAppButton message={waHelp} className="w-full mt-3 py-3" />
             </div>
           </section>
@@ -414,9 +417,12 @@ export const QrPage = () => {
                   <li key={place} className="rounded-full border border-border bg-brand-50/60 px-3 py-1 text-xs font-medium text-neutral-900">{place}</li>
                 ))}
               </ul>
-              <Button to={routes.dashboardOrders} variant="primary" className="mt-5 px-5 py-2.5 text-sm" asChild>
+              <Link
+                to={routes.dashboardOrders}
+                className="mt-5 px-5 py-2.5 text-sm btn-primary"
+              >
                 <Package size={16} /> Pedir más stickers
-              </Button>
+              </Link>
             </section>
 
             <section className={`${panel} p-5 sm:p-6`} aria-labelledby="shown-title">
