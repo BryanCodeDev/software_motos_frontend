@@ -8,6 +8,15 @@ import { PageTitle, PageLoader, EmptyState } from '../../components/DashPage';
 import { Badge } from '../../components/ui-kit';
 import Modal from '../../components/Modal';
 import { Button } from '../../components/ui';
+import {
+  STICKER_DESIGNS,
+  STICKER_COLORS,
+  DEFAULT_STICKER,
+  getVariant,
+  pickColor,
+  stickerImageUrl,
+  stickerLabel,
+} from '../../config/stickerDesigns';
 
 const panel = 'rounded-2xl border border-border bg-white shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]';
 
@@ -88,16 +97,28 @@ const Tracker = ({ current }) => {
 
 const STICKER_QUANTITY = 2;
 
-const DesignCard = ({ design, selected, onSelect }) => {
+const DesignCard = ({ design, selected, color, onSelect, onColorChange }) => {
   const isSelected = selected === design.id;
+  const variant = getVariant(design.id, color) || design.variants[0];
   return (
-    <div role="radio" aria-checked={isSelected} tabIndex={0} onClick={() => onSelect(design.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(design.id); } }} className={`relative flex flex-col items-center rounded-2xl border p-4 lg:p-6 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ${isSelected ? 'border-2 border-brand-500 bg-brand-50 shadow-[0_0_0_4px_rgba(159,18,57,0.12)]' : 'border-border bg-white hover:border-brand-500/40 hover:shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]'}`}>
-      <div className="relative mb-3 group">
-        <img src={design.image_url} alt={design.name} className="w-32 h-32 rounded-xl object-cover bg-neutral-100 object-center shadow-inner" />
-        {isSelected && <span className="absolute right-0 top-0 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-brand-500 text-white shadow-soft ring-2 ring-white"><Check size={14} strokeWidth={2.5} aria-hidden="true" /><span className="sr-only">Seleccionado</span></span>}
+    <div role="radio" aria-checked={isSelected} tabIndex={0} onClick={() => onSelect(design.id, color)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(design.id, color); } }} className={`relative flex flex-col items-center rounded-2xl border p-3 sm:p-4 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ${isSelected ? 'border-2 border-brand-500 bg-brand-50 shadow-[0_0_0_4px_rgba(159,18,57,0.12)]' : 'border-border bg-white hover:border-brand-500/40 hover:shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]'}`}>
+      <div className="relative mb-2 group">
+        <img src={stickerImageUrl(variant)} alt={stickerLabel(design.id, color)} className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl object-cover bg-neutral-100 object-center shadow-inner" />
+        {isSelected && <span className="absolute right-0 top-0 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-white shadow-soft ring-2 ring-white"><Check size={13} strokeWidth={2.5} aria-hidden="true" /><span className="sr-only">Seleccionado</span></span>}
       </div>
-      <h3 className="mb-1 font-semibold text-center text-neutral-900">{design.name}</h3>
-      {design.description && <p className="text-[10px] leading-relaxed text-center text-text-secondary/70 px-2">{design.description}</p>}
+      <h3 className="mb-1 font-semibold text-center text-neutral-900 text-xs sm:text-sm">{design.name}</h3>
+      <div className="mt-1.5 flex flex-wrap justify-center gap-1">
+        {design.variants.map((v) => {
+          const meta = STICKER_COLORS[v.color] || { label: v.color, hex: '#ffffff' };
+          const active = v.color === color;
+          return (
+            <button key={v.color} type="button" role="radio" aria-checked={active} aria-label={meta.label} onClick={(e) => { e.stopPropagation(); onColorChange(design.id, v.color); }} className={`focus-ring inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${active ? 'border-brand-500 bg-brand-50/60 text-neutral-900' : 'border-border bg-white text-text-secondary hover:border-brand-500/40'}`} style={{ backgroundColor: meta.hex }}>
+              <span className="flex h-3 w-3 items-center justify-center rounded-full ring-1 ring-black/10" aria-hidden="true" style={{ backgroundColor: meta.hex }}>{active && <Check size={8} className="text-white" strokeWidth={3} />}</span>
+              {meta.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };
@@ -171,6 +192,10 @@ export const OrdersPage = () => {
   /* Compra de sticker (modal) */
   const [buyOpen, setBuyOpen] = useState(false);
   const [selectedDesignId, setSelectedDesignId] = useState(null);
+  const [selectedColor, setSelectedColor] = useState(pickColor(DEFAULT_STICKER.designId, DEFAULT_STICKER.color));
+  const [colorsByDesign, setColorsByDesign] = useState(() =>
+    Object.fromEntries(STICKER_DESIGNS.map((d) => [d.id, pickColor(d.id, DEFAULT_STICKER.color)]))
+  );
   const [buyLoading, setBuyLoading] = useState(false);
   const [buyError, setBuyError] = useState(null);
   const [step, setStep] = useState('select');
@@ -297,15 +322,19 @@ export const OrdersPage = () => {
 
   /* ===== Acciones de pedido ===== */
   const openBuy = () => {
-    setBuyError(null); setSelectedDesignId(null); setNewOrder(null); setStep('select'); setBuyOpen(true);
+    setBuyError(null); setSelectedDesignId(null); setSelectedColor(pickColor(DEFAULT_STICKER.designId, DEFAULT_STICKER.color)); setNewOrder(null); setStep('select'); setBuyOpen(true);
     setShippingAddress({ fullName: '', phone: '', address: '', city: '', department: '', postalCode: '', notes: '' });
     setShippingErrors({});
   };
-  const closeBuy = () => { setBuyOpen(false); setBuyError(null); setSelectedDesignId(null); setNewOrder(null); setStep('select'); setShippingAddress({ fullName: '', phone: '', address: '', city: '', department: '', postalCode: '', notes: '' }); setShippingErrors({}); };
-  const handleSelect = (designId) => {
-    const design = designs.find((d) => d.id === designId);
+  const closeBuy = () => { setBuyOpen(false); setBuyError(null); setSelectedDesignId(null); setSelectedColor(pickColor(DEFAULT_STICKER.designId, DEFAULT_STICKER.color)); setNewOrder(null); setStep('select'); setShippingAddress({ fullName: '', phone: '', address: '', city: '', department: '', postalCode: '', notes: '' }); setShippingErrors({}); };
+  const handleSelect = (designId, color) => {
+    const design = STICKER_DESIGNS.find((d) => d.id === designId);
     if (!design) { setBuyError('Este diseño no está disponible.'); return; }
-    setSelectedDesignId(designId); setBuyError(null);
+    const nextColor = pickColor(designId, color);
+    setColorsByDesign((prev) => ({ ...prev, [designId]: nextColor }));
+    setSelectedColor(nextColor);
+    setSelectedDesignId(designId);
+    setBuyError(null);
   };
   const goToShipping = () => {
     if (!selectedDesignId) { setBuyError('Debes seleccionar un diseño para continuar.'); return; }
@@ -326,7 +355,7 @@ export const OrdersPage = () => {
     setShippingErrors({});
     setBuyLoading(true); setBuyError(null);
     try {
-      const res = await api.post('/orders/stickers', { design_id: selectedDesignId, shipping_address: shippingAddress });
+      const res = await api.post('/orders/stickers', { design_id: selectedDesignId, variant: colorsByDesign[selectedDesignId], shipping_address: shippingAddress });
       setNewOrder(res.data.order);
       setStep('confirm');
     } catch (err) {
@@ -376,7 +405,7 @@ export const OrdersPage = () => {
     return orders.filter(f.test);
   }, [orders, filter]);
 
-  const chosenDesign = designs.find((d) => d.id === selectedDesignId) || null;
+  const chosenDesign = STICKER_DESIGNS.find((d) => d.id === selectedDesignId) || null;
   const totalLabel = newOrder?.total_amount != null ? formatAmount(newOrder.total_amount, newOrder.currency) : stickerPrice || 'Consulta el catálogo';
 
   /* Sincronización: tras crear pedido de sticker, refrescar lista */
@@ -553,7 +582,7 @@ export const OrdersPage = () => {
             <p className="text-sm text-text-secondary">Pack de {STICKER_QUANTITY} stickers con el mismo diseño:{' '}<span className="font-semibold text-neutral-900">{stickerPrice || 'Consulta el catálogo'}</span>. Al pagar, tu QR de emergencia se activa automáticamente.</p>
             {buyError && <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{buyError}</div>}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Diseño del sticker">
-              {designs.map((design) => <DesignCard key={design.id} design={design} selected={selectedDesignId} onSelect={handleSelect} />)}
+              {STICKER_DESIGNS.map((design) => <DesignCard key={design.id} design={design} selected={selectedDesignId} color={colorsByDesign[design.id]} onSelect={handleSelect} onColorChange={(did, c) => handleSelect(did, c)} />)}
             </div>
             <div className="flex justify-end">
               <button type="button" onClick={goToShipping} disabled={!selectedDesignId || buyLoading} className="btn-primary px-6 py-2.5 text-sm">{buyLoading ? (<><Loader2 size={16} className="animate-spin" aria-hidden="true" /> Creando…</>) : (<><ArrowRight size={16} aria-hidden="true" /> Continuar</>)}</button>
@@ -609,10 +638,9 @@ export const OrdersPage = () => {
           <div className="space-y-5">
             {buyError && <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{buyError}</div>}
             <div className="flex items-center gap-4">
-              {chosenDesign && <img src={chosenDesign.image_url} alt={chosenDesign.name} className="h-20 w-20 flex-none rounded-xl bg-neutral-100 object-cover shadow-inner" />}
+              {chosenDesign && <img src={stickerImageUrl(getVariant(chosenDesign.id, colorsByDesign[chosenDesign.id] || chosenDesign.variants[0].color))} alt={stickerLabel(chosenDesign.id, colorsByDesign[chosenDesign.id] || chosenDesign.variants[0].color)} className="h-20 w-20 flex-none rounded-xl bg-neutral-100 object-cover shadow-inner" />}
               <div className="min-w-0">
                 <p className="font-semibold text-neutral-900">{chosenDesign?.name}</p>
-                {chosenDesign?.description && <p className="mt-0.5 text-xs text-text-secondary">{chosenDesign.description}</p>}
               </div>
             </div>
             <dl className="divide-y divide-border rounded-xl border border-border px-4 text-sm">

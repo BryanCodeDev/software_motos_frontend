@@ -7,9 +7,9 @@ import { useToast } from '../../components/useToast';
 import { Button } from '../../components/ui';
 import { PageTitle, PageLoader, EmptyState } from '../../components/DashPage';
 import {
-  Download, Link as LinkIcon, Check, Clock, AlertTriangle, AlertCircle, CheckCircle2,
-  RotateCcw, CreditCard, Lock, ExternalLink, Loader2, MessageCircle, ScanLine,
-  BadgeDollarSign, ShieldCheck, Smartphone, Package, User,
+  Check, Clock, AlertTriangle, AlertCircle, CheckCircle2,
+  RotateCcw, CreditCard, Lock, Loader2, MessageCircle, ScanLine,
+  BadgeDollarSign, ShieldCheck, Package, User,
 } from 'lucide-react';
 
 /* ───────── Constantes ───────── */
@@ -260,87 +260,12 @@ export const QrPage = () => {
     }
   };
 
-  const downloadQr = () => {
-    if (!qrImage) return;
-    try {
-      const link = document.createElement('a');
-      link.href = qrImage;
-      link.download = `qr-emergencia-${identifier ? identifier.value : 'qr'}.png`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.success('QR descargado');
-    } catch {
-      toast.error('No se pudo descargar el QR');
-    }
-  };
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(qrUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      toast.success('Enlace copiado');
-    } catch {
-      toast.error('No se pudo copiar el enlace');
-    }
-  };
-
-  /* Fondo de pantalla de bloqueo con el QR: se ve sin desbloquear el teléfono */
-  const downloadLockScreen = async () => {
-    if (!qrImage) return;
-    try {
-      const img = await new Promise((resolve, reject) => {
-        const i = new Image();
-        i.onload = () => resolve(i);
-        i.onerror = reject;
-        i.src = qrImage;
-      });
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 1080;
-      canvas.height = 1920;
-      const g = canvas.getContext('2d');
-      if (!g) throw new Error('canvas');
-      g.fillStyle = '#0b1120';
-      g.fillRect(0, 0, 1080, 1920);
-      const size = 560;
-      const x = (1080 - size) / 2;
-      const y = (1920 - size) / 2;
-      const r = 40;
-      g.beginPath();
-      g.moveTo(x + r, y);
-      g.arcTo(x + size, y, x + size, y + size, r);
-      g.arcTo(x + size, y + size, x, y + size, r);
-      g.arcTo(x, y + size, x, y, r);
-      g.arcTo(x, y, x + size, y, r);
-      g.closePath();
-      g.fill();
-      g.drawImage(img, x + 30, y + 30, size - 60, size - 60);
-
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-      if (!blob) throw new Error('canvas');
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'fondo-pantalla-emergencia.png';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-      toast.success('Fondo de pantalla descargado');
-    } catch {
-      toast.error('No se pudo crear el fondo de pantalla');
-    }
-  };
-
   const price = stickerPrice || (qrProduct ? formatAmount(qrProduct.price) : 'Consulta el catálogo');
   const stepCurrent = STEP_INDEX[state];
 
   const waPay = 'Hola, quiero pagar mi pedido de stickers y activar mi QR de emergencia por WhatsApp.';
   const waActivate = 'Hola, quiero comprar stickers para activar mi QR de emergencia.';
   const waHelp = 'Hola, mi QR de emergencia aparece desactivado y necesito ayuda.';
-  const shareHref = `https://wa.me/?text=${encodeURIComponent(`Mi perfil de emergencia: ${qrUrl}`)}`;
 
   const payButton = (label, busyLabel) => (
     <Button onClick={retryPayment} disabled={acting} variant="primary">
@@ -452,75 +377,53 @@ export const QrPage = () => {
         </StateCard>
       )}
 
-      {/* ───── QR activo ───── */}
+      {/* ───── QR activo (solo se revela con el sticker físico) ───── */}
       {state === 'active' && identifier && (
         <div className="grid items-start gap-5 lg:grid-cols-5">
-          <section className={`${panel} overflow-hidden lg:col-span-2`} aria-label="Tu código QR">
+          {/* Panel orientado al sticker físico, sin QR digital descargable */}
+          <section className={`${panel} overflow-hidden lg:col-span-2`} aria-label="Acceso con sticker físico">
             <div className="relative px-5 py-8 sm:px-8">
               <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0" />
-              <div className="relative mx-auto w-fit rounded-2xl bg-white p-5 shadow-glow ring-1 ring-border sm:p-6">
-                <span aria-hidden="true" className="absolute -left-2 -top-2 h-7 w-7 rounded-tl-xl border-l-[3px] border-t-[3px] border-brand-500" />
-                <span aria-hidden="true" className="absolute -right-2 -top-2 h-7 w-7 rounded-tr-xl border-r-[3px] border-t-[3px] border-brand-500" />
-                <span aria-hidden="true" className="absolute -bottom-2 -left-2 h-7 w-7 rounded-bl-xl border-b-[3px] border-l-[3px] border-brand-500" />
-                <span aria-hidden="true" className="absolute -bottom-2 -right-2 h-7 w-7 rounded-br-xl border-b-[3px] border-r-[3px] border-brand-500" />
-                {qrImage ? (
-                  <img src={qrImage} alt="Código QR de emergencia" className="h-56 w-56" />
-                ) : (
-                  <div className="flex h-56 w-56 items-center justify-center text-center text-sm text-text-secondary">
-                    Imagen no disponible
-                  </div>
-                )}
+              <div className="relative mx-auto w-fit rounded-2xl bg-brand-50 p-6 shadow-glow ring-1 ring-brand-200/50 sm:p-8">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-500/10 text-brand-600 shadow-lg">
+                  <Package size={40} aria-hidden="true" />
+                </span>
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-border p-5 sm:p-6">
-              <Button onClick={downloadQr} disabled={!qrImage} variant="primary" className="w-full">
-                <Download size={16} /> Descargar QR
+            <div className="space-y-3 border-t border-brand-50/40 p-5 sm:p-6">
+              <h2 className="text-lg font-bold text-neutral-900">Tu QR se activa con el sticker físico</h2>
+              <p className="text-sm text-text-secondary leading-relaxed">
+                Por seguridad y privacidad, no se muestra el código QR digital en esta pantalla. El acceso a tu
+                perfil de emergencia se hace únicamente escaneando el <strong>sticker físico</strong> que recibes al
+                completar tu compra.
+              </p>
+              <Button to={routes.dashboardOrders} variant="primary" className="w-full mt-4" asChild>
+                <Package size={16} /> Pedir stickers físicos
               </Button>
-              <div className="grid grid-cols-2 gap-3">
-                <Button variant="secondary" onClick={copyLink}>
-                  {copied ? <Check size={16} /> : <LinkIcon size={16} />}
-                  {copied ? 'Copiado' : 'Copiar enlace'}
-                </Button>
-                <a href={qrUrl} target="_blank" rel="noopener noreferrer" className="btn-outline px-5 py-2.5 text-sm">
-                  <ExternalLink size={16} aria-hidden="true" /> Probar
-                </a>
-              </div>
-              <a href={shareHref} target="_blank" rel="noopener noreferrer" className="btn-outline w-full px-5 py-2.5 text-sm">
-                <MessageCircle size={16} aria-hidden="true" /> Compartir por WhatsApp
-              </a>
+              <WhatsAppButton message={waHelp} className="w-full mt-3 py-3" />
             </div>
           </section>
 
           <div className="space-y-4 lg:col-span-3">
             <section className={`${panel} p-5 sm:p-6`} aria-labelledby="place-title">
-              <h2 id="place-title" className="text-base font-semibold text-neutral-900">Ponlo donde se vea rápido</h2>
+              <h2 id="place-title" className="text-base font-semibold text-neutral-900">Pon el sticker donde se vea rápido</h2>
               <p className="mt-1 text-sm text-text-secondary">En una emergencia nadie va a buscarlo: tiene que estar a la vista.</p>
               <ul className="mt-4 flex flex-wrap gap-2">
                 {['Casco', 'Moto o bicicleta', 'Mochila', 'Billetera', 'Llavero', 'Carné o credencial'].map((place) => (
                   <li key={place} className="rounded-full border border-border bg-brand-50/60 px-3 py-1 text-xs font-medium text-neutral-900">{place}</li>
                 ))}
               </ul>
-              <Link to={routes.dashboardOrders} className="btn-primary mt-5 px-5 py-2.5 text-sm">
-                <Package size={16} aria-hidden="true" /> Pedir más stickers
-              </Link>
-            </section>
-
-            <section className={`${panel} flex items-start gap-4 p-5 sm:p-6`} aria-labelledby="lock-title">
-              <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-500/10 text-brand-500">
-                <Smartphone size={18} aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 id="lock-title" className="text-base font-semibold text-neutral-900">Fondo de pantalla de bloqueo</h2>
-                <p className="mt-1 text-sm text-text-secondary">Así pueden escanearlo sin desbloquear tu teléfono.</p>
-                <button type="button" onClick={downloadLockScreen} disabled={!qrImage} className="btn-outline mt-4 px-4 py-2 text-sm">
-                  <Download size={16} aria-hidden="true" /> Descargar fondo
-                </button>
-              </div>
+              <Button to={routes.dashboardOrders} variant="primary" className="mt-5 px-5 py-2.5 text-sm" asChild>
+                <Package size={16} /> Pedir más stickers
+              </Button>
             </section>
 
             <section className={`${panel} p-5 sm:p-6`} aria-labelledby="shown-title">
               <h2 id="shown-title" className="text-base font-semibold text-neutral-900">Qué ve quien lo escanea</h2>
+              <p className="mt-1 text-sm text-text-secondary">
+                Quien escanee tu sticker físico verá solo la información que autorizaste en tu perfil de emergencia.
+              </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link to={routes.dashboardPrivacy} className="btn-outline px-4 py-2 text-sm">
                   <ShieldCheck size={16} aria-hidden="true" /> Elegir qué se muestra
