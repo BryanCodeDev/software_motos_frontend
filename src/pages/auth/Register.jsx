@@ -4,7 +4,7 @@ import { routes } from '../../utils/routes';
 import { Button, Input, Label } from '../../components/ui';
 import { CheckField } from '../../components/DashPage';
 import {
-  UserPlus, User, Users, Dog, Mail, Lock, Eye, EyeOff, Loader2, ClipboardList, ShieldCheck,
+  UserPlus, User, Mail, Lock, Eye, EyeOff, Loader2, ClipboardList, ShieldCheck,
   ArrowRight, ArrowLeft, Check,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/useAuth';
@@ -66,24 +66,6 @@ const CONSENTS = [
     hint: 'Datos necesarios para operar el servicio: cuenta, perfil, contactos y pagos.',
     required: true,
   },
-  {
-    key: 'sensitive_data',
-    label: 'Autorizo el tratamiento de mis datos de salud (opcional)',
-    hint: 'Alergias, condiciones y medicamentos. Es voluntario y no condiciona el uso básico del servicio.',
-    required: false,
-  },
-  {
-    key: 'notifications',
-    label: 'Autorizo notificaciones de emergencia (opcional)',
-    hint: 'Usar tus contactos de emergencia para avisarles cuando esté habilitado.',
-    required: false,
-  },
-];
-
-const PROFILE_TYPES = [
-  { value: 'person', label: 'Persona', icon: User, desc: 'Para ti o un adulto.' },
-  { value: 'pet', label: 'Mascota', icon: Dog, desc: 'Para tu perro o gato.' },
-  { value: 'managed_person', label: 'A mi cargo', icon: Users, desc: 'Un hijo o adulto mayor.' },
 ];
 
 const STEPS = ['Tu cuenta', 'Autorizaciones'];
@@ -101,7 +83,7 @@ export const Register = () => {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', password: '', profile_type: 'person', profile_name: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', profile_name: '' });
   const [consents, setConsents] = useState(() => Object.fromEntries(CONSENTS.map((c) => [c.key, false])));
 
   const strength = getStrength(form.password);
@@ -123,7 +105,14 @@ export const Register = () => {
     }
     setLoading(true);
     try {
-      await register({ ...form, role: 'user', consents, display_name: form.profile_name || form.name, profile_name: undefined });
+      await register({
+        ...form,
+        role: 'user',
+        profile_type: 'person',
+        consents,
+        display_name: form.profile_name || form.name,
+        profile_name: undefined,
+      });
       toast.success('¡Cuenta creada! Ahora completa tu perfil');
       navigate(routes.home);
     } catch (error) {
@@ -260,51 +249,21 @@ export const Register = () => {
               </div>
             </div>
 
-            <div className={`rounded-2xl border border-border bg-white p-4 ${rise}`} style={delay(210)}>
-              <p className="text-sm font-semibold text-neutral-900">Tu primer perfil de emergencia</p>
-              <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-                Elige qué tipo de perfil crear con esta cuenta. Se asocia al mismo correo y se activa al comprar tus stickers.
+            <div className={rise} style={delay(210)}>
+              <Label htmlFor="profile-name">Apodo o nombre del perfil (opcional)</Label>
+              <p className="mt-1 text-xs text-text-secondary">
+                Ej: Firulais, Abuelo Juan… Se puede cambiar después.
               </p>
-
-              <div role="radiogroup" aria-label="Tipo de perfil inicial" className="mt-3 grid grid-cols-3 gap-2">
-                {PROFILE_TYPES.map(({ value, label, icon: Icon, desc }) => {
-                  const active = form.profile_type === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setForm({ ...form, profile_type: value })}
-                      className={`focus-ring flex flex-col items-center gap-1.5 rounded-xl border p-2.5 text-center transition-all duration-200 ${
-                        active
-                          ? 'border-brand-500 bg-brand-50 shadow-soft'
-                          : 'border-border bg-white hover:border-brand-500/40'
-                      }`}
-                    >
-                      <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
-                          active ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-500'
-                        }`}
-                      >
-                        <Icon size={16} />
-                      </span>
-                      <span className="text-xs font-semibold text-neutral-900">{label}</span>
-                      <span className="hidden text-[11px] leading-snug text-text-secondary sm:block">{desc}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="group relative mt-3">
+              <div className="group relative mt-2">
                 <User size={18} className={fieldIcon} />
                 <Input
                   id="profile-name"
                   type="text"
+                  autoComplete="off"
                   value={form.profile_name}
                   onChange={setField('profile_name')}
-                  placeholder="Nombre para mostrar (ej. Firulais)"
-                  aria-label="Nombre para mostrar del perfil"
+                  placeholder="Nombre para mostrar del perfil"
+                  aria-label="Nombre para mostrar del perfil (opcional)"
                   className={inputCls}
                 />
               </div>

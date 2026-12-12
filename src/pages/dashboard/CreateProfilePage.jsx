@@ -41,7 +41,6 @@ const PERSON_FIELDS = [
   { key: 'primary_doctor_phone', label: 'Teléfono del médico', input: 'tel', placeholder: '+57 300 000 0000' },
   { key: 'insurance_company', label: 'EPS o aseguradora', input: 'text', placeholder: 'Nombre de la EPS o seguro' },
   { key: 'insurance_policy_number', label: 'Afiliación o póliza', input: 'text', placeholder: 'Número de carnet o póliza' },
-  { key: 'is_organ_donor', label: 'Donante de órganos', input: 'checkbox', checkLabel: 'Es donante de órganos' },
   { key: 'is_pregnant', label: 'Embarazo', input: 'checkbox', checkLabel: 'Hay un embarazo en curso' },
   { key: 'additional_info', label: 'Algo más que deban saber', input: 'textarea', placeholder: 'Cualquier dato útil en una emergencia', wide: true },
 ];

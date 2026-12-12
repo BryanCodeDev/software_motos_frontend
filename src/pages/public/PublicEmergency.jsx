@@ -413,7 +413,6 @@ export const PublicEmergency = () => {
   const dob = parseDob(profile.date_of_birth);
 
   // Los booleanos/numéricos llegan como 0/1 desde MySQL: se normalizan para no pintar un "0" suelto.
-  const isDonor = Boolean(Number(profile.is_organ_donor));
   const isPregnant = Boolean(Number(medical.is_pregnant));
   const hasHeight = Boolean(Number(medical.height_cm));
   const hasWeight = Boolean(Number(medical.weight_kg));
@@ -437,7 +436,7 @@ export const PublicEmergency = () => {
   );
   const hasNotes = Boolean(profile.additional_info || profile.emergency_note);
   const hasContacts = contacts.length > 0;
-  const isEmpty = !hasVitals && !hasOther && !hasNotes && !hasContacts && !profile.blood_type && !isDonor;
+  const isEmpty = !hasVitals && !hasOther && !hasNotes && !hasContacts && !profile.blood_type;
 
   const primaryContact = contacts.find((c) => c.phone && c.display_phone);
   const primaryPhone = primaryContact?.phone;
@@ -516,7 +515,7 @@ export const PublicEmergency = () => {
               </button>
             </div>
 
-            {(profile.blood_type || isDonor) && (
+            {profile.blood_type && (
               <div className="relative mt-3 flex flex-wrap gap-2.5 sm:mt-4">
                 {profile.blood_type && (
                   <div className="flex flex-1 items-center gap-3 rounded-xl bg-white px-4 py-2 text-brand-500 shadow-soft">
@@ -525,11 +524,6 @@ export const PublicEmergency = () => {
                       <p className="text-[11px] font-medium text-text-secondary">Grupo sanguíneo</p>
                       <p className="mt-1 text-3xl font-extrabold tracking-tight">{profile.blood_type}</p>
                     </div>
-                  </div>
-                )}
-                {isDonor && (
-                  <div className="flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold backdrop-blur-sm">
-                    <Heart className="h-4 w-4" aria-hidden="true" /> Donante de órganos
                   </div>
                 )}
               </div>

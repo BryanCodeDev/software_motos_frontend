@@ -28,7 +28,6 @@ const fields = [
   { key: 'blood_type', label: 'Tipo de sangre', category: 'identificacion', input: 'select', options: BLOOD_TYPES, recommended: true },
   { key: 'date_of_birth', label: 'Fecha de nacimiento', category: 'identificacion', input: 'date' },
   { key: 'document_number', label: 'Número de documento', category: 'identificacion', input: 'text', inputMode: 'numeric', placeholder: '12345678', wide: true },
-  { key: 'is_organ_donor', label: 'Donante de órganos', category: 'identificacion', input: 'checkbox', checkLabel: 'Soy donante de órganos' },
   { key: 'allergies', label: 'Alergias', category: 'medico', input: 'textarea', placeholder: 'Ej.: penicilina, mariscos', none: true, recommended: true },
   { key: 'medical_conditions', label: 'Condiciones médicas', category: 'medico', input: 'textarea', placeholder: 'Ej.: asma, diabetes, epilepsia', none: true, recommended: true },
   { key: 'medications', label: 'Medicamentos', category: 'medico', input: 'textarea', placeholder: 'Ej.: salbutamol cada 6 horas', none: true, recommended: true },

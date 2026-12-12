@@ -22,7 +22,6 @@ const fieldDefs = [
   { key: 'blood_type', label: 'Tipo de sangre', icon: Droplet, category: 'Identificación', sensitive: true },
   { key: 'date_of_birth', label: 'Fecha de nacimiento', icon: Calendar, category: 'Identificación', sensitive: false },
   { key: 'document_number', label: 'Número de documento', icon: IdCard, category: 'Identificación', sensitive: true },
-  { key: 'is_organ_donor', label: 'Donante de órganos', icon: Heart, category: 'Identificación', sensitive: true },
   { key: 'allergies', label: 'Alergias', icon: AlertTriangle, category: 'Salud', sensitive: true },
   { key: 'medical_conditions', label: 'Condiciones médicas', icon: Stethoscope, category: 'Salud', sensitive: true },
   { key: 'medications', label: 'Medicamentos', icon: Pill, category: 'Salud', sensitive: true },
