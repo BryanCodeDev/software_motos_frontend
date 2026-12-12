@@ -231,7 +231,7 @@ export const DashboardIndex = () => {
         description={next ? `Te falta: ${next.label.toLowerCase()}.` : 'Tu QR está listo para usarse.'}
       />
 
-      <div className="grid items-start gap-5 lg:grid-cols-3">
+      <div className="grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3">
         {/* Pasos: es la única lista de navegación del panel */}
         <section className={`${panel} p-5 sm:p-6 lg:col-span-2`} aria-labelledby="steps-title">
           <div className="mb-5">

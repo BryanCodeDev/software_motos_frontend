@@ -7,9 +7,9 @@ import { useToast } from '../../components/useToast';
 import { Button } from '../../components/ui';
 import { PageTitle, PageLoader } from '../../components/DashPage';
 import {
-  User, Image as ImageIcon, AlertTriangle, Stethoscope, Pill, FileText, Save, Lock, EyeOff, Eye,
-  Calendar, Ruler, Scale, Baby, Settings, Phone, Shield, IdCard, Heart, Droplet, Bell,
-  Sparkles, RotateCcw, HeartPulse, ArrowRight, Mail,
+  User, Image as ImageIcon, AlertTriangle, Stethoscope, Pill, FileText, Save, EyeOff, Eye,
+  Calendar, Ruler, Scale, Baby, Settings, Shield, IdCard, Heart, Droplet, Bell,
+  Sparkles, ArrowRight,
 } from 'lucide-react';
 
 const panel = 'rounded-2xl border border-border bg-white shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]';
@@ -100,102 +100,6 @@ const FieldRow = ({ field, pub, onToggle }) => {
       <span className="w-14 flex-none text-right text-xs text-text-secondary">{pub ? 'Visible' : 'Oculto'}</span>
       <Switch checked={pub} onChange={onToggle} danger={field.sensitive} label={`${field.label}: ${pub ? 'visible al escanear' : 'oculto'}`} />
     </li>
-  );
-};
-
-/* Vista previa con tus datos reales y tus contactos visibles */
-const ScanPreview = ({ visible, hiddenCount, profile, contacts }) => {
-  const photoVisible = visible.some((f) => f.key === 'photo_url');
-  const nameVisible = visible.some((f) => f.key === 'display_name');
-  const rows = visible.filter((f) => f.key !== 'photo_url' && f.key !== 'display_name');
-  const shownContacts = contacts.filter((c) => c.is_public);
-
-  return (
-    <div className={`${panel} p-5`}>
-      <h2 className="text-sm font-semibold text-neutral-900">Así lo ve quien escanea</h2>
-      <div className="mx-auto mt-4 max-w-[280px] rounded-[1.75rem] border-[3px] border-neutral-900 bg-brand-50 p-3">
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-neutral-900/80" aria-hidden="true" />
-        <div className="flex items-center gap-2 rounded-xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-500 p-3 text-white">
-          <HeartPulse size={16} className="flex-none text-brand-300" aria-hidden="true" />
-          <p className="text-xs font-semibold">Perfil de emergencia</p>
-        </div>
-
-        {(photoVisible || nameVisible) && (
-          <div className="mt-2 flex items-center gap-2.5 rounded-lg bg-white p-2.5 shadow-sm">
-            {photoVisible && (
-              profile?.photo_url
-                ? <img src={profile.photo_url} alt="" className="h-10 w-10 flex-none rounded-full object-cover" />
-                : <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-brand-50 text-text-secondary"><User size={18} aria-hidden="true" /></span>
-            )}
-            {nameVisible && (
-              <p className="min-w-0 truncate text-sm font-semibold text-neutral-900">
-                {profile?.display_name || <span className="font-normal italic text-text-secondary">Sin nombre</span>}
-              </p>
-            )}
-          </div>
-        )}
-
-        {rows.length === 0 && !photoVisible && !nameVisible ? (
-          <p className="mt-2 rounded-lg border border-dashed border-border px-2.5 py-3 text-center text-[11px] text-text-secondary">
-            No se muestra ningún dato.
-          </p>
-        ) : (
-          <ul className="mt-2 space-y-1.5" aria-label="Datos visibles">
-            {rows.map((f) => {
-              const Icon = f.icon;
-              const val = valueOf(f.key, profile);
-              return (
-                <li key={f.key} className="flex items-start gap-2 rounded-lg bg-white px-2.5 py-2 text-xs shadow-sm">
-                  <Icon size={12} className="mt-0.5 flex-none text-brand-500" aria-hidden="true" />
-                  <span className="min-w-0">
-                    <span className="block text-[10px] text-text-secondary">{f.label}</span>
-                    {val
-                      ? <span className="block break-words font-medium text-neutral-900">{val}</span>
-                      : <span className="block italic text-text-secondary">Sin completar</span>}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <div className="mt-2.5 border-t border-border pt-2.5">
-          <p className="mb-1.5 px-1 text-[10px] font-semibold text-text-secondary">Contactos</p>
-          {shownContacts.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-800">
-              Ningún contacto es visible. Quien escanee no sabrá a quién llamar.{' '}
-              <Link to={routes.dashboardContacts} className="font-semibold underline">Revisar contactos</Link>
-            </p>
-          ) : (
-            <ul className="space-y-1.5">
-              {shownContacts.map((c) => (
-                <li key={c.id} className="rounded-lg bg-white px-2.5 py-2 text-xs shadow-sm">
-                  <p className="truncate font-semibold text-neutral-900">
-                    {c.name}{c.relationship && <span className="font-normal text-text-secondary"> · {c.relationship}</span>}
-                  </p>
-                  {c.display_phone && c.phone && (
-                    <p className="mt-0.5 flex items-center gap-1.5 text-text-secondary"><Phone size={11} aria-hidden="true" /> {c.phone}</p>
-                  )}
-                  {c.display_email && c.email && (
-                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-text-secondary"><Mail size={11} className="flex-none" aria-hidden="true" /><span className="truncate">{c.email}</span></p>
-                  )}
-                  {!(c.display_phone && c.phone) && !(c.display_email && c.email) && (
-                    <p className="mt-0.5 text-[11px] italic text-text-secondary">Sin datos para contactarlo</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {hiddenCount > 0 && (
-          <p className="mt-2.5 flex items-center gap-2 px-1 text-[11px] text-text-secondary">
-            <Lock size={11} className="flex-none" aria-hidden="true" />
-            {hiddenCount} {hiddenCount === 1 ? 'dato oculto' : 'datos ocultos'}
-          </p>
-        )}
-      </div>
-    </div>
   );
 };
 
@@ -322,7 +226,6 @@ export const PrivacyPage = () => {
   if (loading) return <PageLoader />;
 
   const visibleDefs = fieldDefs.filter((f) => isPublic(f.key));
-  const publicKeys = visibleDefs.map((f) => f.key);
   const hiddenCount = fieldDefs.length - visibleDefs.length;
   const activePreset = presets.find((p) => sameSet(p.keys, publicKeys));
   const sensitiveVisible = visibleDefs.filter((f) => f.sensitive).length;
@@ -331,8 +234,8 @@ export const PrivacyPage = () => {
     <div className="animate-fade-in space-y-5 pb-28 lg:space-y-6">
       <PageTitle title="Privacidad" description="Tú decides qué ve quien escanee tu QR. La vista previa usa tus datos reales." />
 
-      <div className="grid items-start gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
+      <div className="space-y-5 lg:grid-cols-1">
+        <div className="space-y-5">
           <section aria-label="Atajos" className="grid gap-3 sm:grid-cols-3">
             {presets.map((p) => {
               const Icon = p.icon;
@@ -399,10 +302,6 @@ export const PrivacyPage = () => {
             </Link>
           </div>
         </div>
-
-        <aside className="lg:sticky lg:top-24">
-          <ScanPreview visible={visibleDefs} hiddenCount={hiddenCount} profile={profile} contacts={contacts} />
-        </aside>
       </div>
 
       {/* Barra de guardado: aparece solo con cambios pendientes */}
