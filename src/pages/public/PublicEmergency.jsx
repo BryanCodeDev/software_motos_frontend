@@ -341,8 +341,24 @@ export const PublicEmergency = () => {
         }
         if (err.response) {
           if (err.response.status === 410) {
-            setStatus('inactive');
-            setError('Este identificador ya no está activo.');
+            const code = err.response.data?.code;
+            const hint = err.response.data?.hint;
+            if (code === 'qr_no_profile' || hint === 'qr_no_profile') {
+              setStatus('no_profile');
+              setError('El propietario de este QR aún no ha completado sus datos de emergencia.');
+            } else if (code === 'qr_profile_disabled' || hint === 'qr_profile_disabled') {
+              setStatus('no_profile');
+              setError('El perfil de emergencia asociado a este QR está desactivado.');
+            } else if (code === 'qr_pending_activation') {
+              setStatus('inactive');
+              setError('Este QR todavía no está activado.');
+            } else if (code === 'qr_disabled') {
+              setStatus('inactive');
+              setError('Este QR está deshabilitado.');
+            } else {
+              setStatus('inactive');
+              setError('Este identificador ya no está activo.');
+            }
           } else if (err.response.status === 404) {
             setStatus('notfound');
             setError('No encontramos este perfil de emergencia. Revisa que el QR esté completo.');
@@ -373,6 +389,19 @@ export const PublicEmergency = () => {
   }, [status, profile]);
 
   if (status === 'loading') return <LoadingSkeleton />;
+
+  if (status === 'no_profile') {
+    return (
+      <Notice
+        icon={AlertCircle}
+        tone="danger"
+        title="Datos de emergencia incompletos"
+        text={error}
+        extra="Este QR está activo, pero el propietario aún no ha completado su perfil de emergencia. No hay información pública que mostrar."
+        showHome
+      />
+    );
+  }
 
   if (status === 'inactive') {
     return (
