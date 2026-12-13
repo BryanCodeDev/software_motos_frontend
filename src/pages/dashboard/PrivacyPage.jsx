@@ -220,7 +220,7 @@ export const PrivacyPage = () => {
   const discard = () => {
     setToggles(savedRef.current);
     setDirty(false);
-    toast.info('Cambios descartados');
+    toastRef.current.info('Cambios descartados');
   };
 
   if (loading) return <PageLoader />;
@@ -232,8 +232,8 @@ export const PrivacyPage = () => {
   const sensitiveVisible = visibleDefs.filter((f) => f.sensitive).length;
 
   return (
-    <div className="animate-fade-in space-y-5 pb-28 lg:space-y-6">
-      <PageTitle title="Privacidad" description="Tú decides qué ve quien escanee tu QR. La vista previa usa tus datos reales." />
+    <div className="animate-fade-in space-y-5 pb-44 lg:space-y-6 lg:pb-28">
+      <PageTitle title="Privacidad" description="Tú decides qué ve quien escanee tu QR." />
 
       <div className="space-y-5 lg:grid-cols-1">
         <div className="space-y-5">
@@ -266,7 +266,7 @@ export const PrivacyPage = () => {
           {sensitiveVisible > 0 && (
             <p className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800">
               <AlertTriangle size={16} className="mt-0.5 flex-none" aria-hidden="true" />
-              Cualquiera que escanee tu QR verá {sensitiveVisible === 1 ? '1 dato sensible' : `${sensitiveVisible} datos sensibles`}. Muéstralos solo si ayudan a que te atiendan mejor.
+              Quien escanee tu QR verá {sensitiveVisible === 1 ? '1 dato sensible' : `${sensitiveVisible} datos sensibles`}. Muéstralos solo si te parece útil.
             </p>
           )}
 
@@ -278,7 +278,7 @@ export const PrivacyPage = () => {
               <section key={name} className={`${panel} p-4 sm:p-5`} aria-labelledby={`cat-${name}`}>
                 <div className="flex items-center justify-between gap-3">
                   <h2 id={`cat-${name}`} className="text-base font-semibold text-neutral-900">
-                    {name} <span className="text-sm font-normal text-text-secondary">{count} de {list.length} visibles</span>
+                    {name} <span className="block text-sm font-normal text-text-secondary sm:inline">{count} de {list.length} visibles</span>
                   </h2>
                   <button
                     type="button"
@@ -297,17 +297,31 @@ export const PrivacyPage = () => {
             );
           })}
 
-          <div className="flex justify-end">
-            <Link to={routes.dashboardQr} className="btn-outline px-4 py-2 text-sm">
+          {/* Guardado dentro del flujo: siempre alcanzable en móvil, aunque la barra flotante quede tapada */}
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Link to={routes.dashboardQr} className="btn-outline justify-center px-4 py-3 text-sm sm:py-2">
               Siguiente: mi QR <ArrowRight size={16} aria-hidden="true" />
             </Link>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={save}
+              disabled={!dirty || saving}
+              className="h-12 w-full text-base sm:h-auto sm:w-auto sm:text-sm"
+            >
+              <Save size={16} aria-hidden="true" /> {saving ? 'Guardando...' : dirty ? 'Guardar cambios' : 'Todo guardado'}
+            </Button>
           </div>
         </div>
       </div>
 
-      {/* Barra de guardado: aparece solo con cambios pendientes */}
+      {/* Barra flotante: aparece solo con cambios pendientes. En móvil sube para no quedar bajo el menú inferior */}
       {dirty && (
-        <div role="region" aria-label="Guardar cambios" className="fixed inset-x-0 bottom-4 z-40 animate-slide-up px-4">
+        <div
+          role="region"
+          aria-label="Guardar cambios"
+          className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[60] animate-slide-up px-4 lg:bottom-4"
+        >
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-2xl border border-border bg-white/95 p-3 pl-4 shadow-card backdrop-blur sm:pl-5">
             <p className="flex min-w-0 items-center gap-2 text-sm font-medium text-neutral-900">
               <span className="h-2.5 w-2.5 flex-none rounded-full bg-amber-500" aria-hidden="true" />

@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { routes } from '../../utils/routes';
 import { Button, Input, Label } from '../../components/ui';
 import { CheckField } from '../../components/DashPage';
+import PasswordStrength from '../../components/PasswordStrength';
 import {
-  UserPlus, User, Mail, Lock, Eye, EyeOff, Loader2, ClipboardList, ShieldCheck,
-  ArrowRight, ArrowLeft, Check,
+  UserPlus, User, Mail, Lock, Loader2, ClipboardList, ShieldCheck, ArrowRight, ArrowLeft, Check,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/useAuth';
 import { useToast } from '../../components/useToast';
@@ -14,33 +14,15 @@ import Seo from '../../components/Seo';
 import AuthShell from '../../components/AuthShell';
 
 const ASIDE = {
-  badge: 'Gratis y en minutos',
+  badge: 'Cuenta gratis',
   line1: 'Crea tu cuenta y',
-  accent: 'prepárate para lo inesperado.',
-  text: 'Configura tu perfil una vez y tenlo listo en cualquier emergencia.',
+  accent: 'ten tu información lista.',
+  text: 'Configura tu perfil una vez y compártelo con un QR.',
   items: [
     { icon: UserPlus, title: 'Crea tu cuenta', desc: 'Solo necesitas tu correo' },
-    { icon: ClipboardList, title: 'Completa tu perfil', desc: 'Contactos y datos médicos, si quieres' },
-    { icon: ShieldCheck, title: 'Compra tus stickers', desc: 'El QR definitivo se asigna al comprar' },
+    { icon: ClipboardList, title: 'Completa tu perfil', desc: 'Contactos y datos, si quieres' },
+    { icon: ShieldCheck, title: 'Pide tus stickers', desc: 'El QR definitivo se asigna al comprar' },
   ],
-};
-
-const STRENGTH = [
-  null,
-  { label: 'Débil', bar: 'bg-orange-500', text: 'text-orange-600' },
-  { label: 'Aceptable', bar: 'bg-amber-500', text: 'text-amber-600' },
-  { label: 'Buena', bar: 'bg-lime-500', text: 'text-lime-600' },
-  { label: 'Excelente', bar: 'bg-green-600', text: 'text-green-700' },
-];
-
-const getStrength = (p) => {
-  if (!p) return 0;
-  let s = 0;
-  if (p.length >= 8) s++;
-  if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++;
-  if (/\d/.test(p)) s++;
-  if (/[^A-Za-z0-9]/.test(p)) s++;
-  return Math.max(s, 1);
 };
 
 const CONSENTS = [
@@ -63,7 +45,7 @@ const CONSENTS = [
   {
     key: 'data_processing',
     label: 'Autorizo el tratamiento de mis datos personales',
-    hint: 'Datos necesarios para operar el servicio: cuenta, perfil, contactos y pagos.',
+    hint: 'Los necesarios para operar el servicio: cuenta, perfil, contactos y pagos.',
     required: true,
   },
 ];
@@ -82,16 +64,25 @@ export const Register = () => {
   const { register } = useAuth();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', password: '', profile_name: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [consents, setConsents] = useState(() => Object.fromEntries(CONSENTS.map((c) => [c.key, false])));
+  const topRef = useRef(null);
+  const firstRender = useRef(true);
 
-  const strength = getStrength(form.password);
-  const level = STRENGTH[strength];
   const allRequiredConsents = CONSENTS.filter((c) => c.required).every((c) => consents[c.key] === true);
 
   const toggleConsent = (key) => setConsents((prev) => ({ ...prev, [key]: !prev[key] }));
-  const setField = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const setField = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  // Al cambiar de paso, lleva la vista y el foco al inicio del formulario (clave en móvil).
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    topRef.current?.focus({ preventScroll: true });
+  }, [step]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -110,11 +101,10 @@ export const Register = () => {
         role: 'user',
         profile_type: 'person',
         consents,
-        display_name: form.profile_name || form.name,
-        profile_name: undefined,
+        display_name: form.name,
       });
       toast.success('¡Cuenta creada! Ahora completa tu perfil');
-      navigate(routes.home);
+      navigate(routes.dashboard);
     } catch (error) {
       try {
         showApiError(error);
@@ -130,14 +120,22 @@ export const Register = () => {
     <AuthShell aside={ASIDE} bgImage="/herosection-login.webp" showFooter={false}>
       <Seo title="Crear cuenta" noindex />
 
-      <div className={`mb-5 ${rise}`}>
+      <div ref={topRef} tabIndex={-1} className={`mb-5 scroll-mt-4 outline-none ${rise}`}>
         <h1 className="text-3xl font-extrabold leading-tight text-neutral-900">Crea tu cuenta gratis</h1>
-        <p className="mt-2 text-sm text-text-secondary">Menos de dos minutos.</p>
+        <p className="mt-2 text-sm text-text-secondary">Solo necesitas tu correo.</p>
       </div>
 
       {/* Progreso */}
-      <div className={`mb-6 ${rise}`} style={delay(80)} aria-label={`Paso ${step} de 2`}>
-        <div className="h-1.5 overflow-hidden rounded-full bg-border">
+      <div className={`mb-6 ${rise}`} style={delay(80)}>
+        <div
+          className="h-1.5 overflow-hidden rounded-full bg-border"
+          role="progressbar"
+          aria-label="Progreso del registro"
+          aria-valuemin={1}
+          aria-valuemax={2}
+          aria-valuenow={step}
+          aria-valuetext={`Paso ${step} de 2: ${STEPS[step - 1]}`}
+        >
           <div
             className="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-400 transition-all duration-500 ease-out"
             style={{ width: step === 1 ? '50%' : '100%' }}
@@ -151,6 +149,7 @@ export const Register = () => {
             return (
               <li
                 key={label}
+                aria-current={active ? 'step' : undefined}
                 className={`flex items-center gap-2 transition-colors ${
                   active || done ? 'text-brand-500' : 'text-text-secondary'
                 }`}
@@ -160,7 +159,7 @@ export const Register = () => {
                     active || done ? 'bg-brand-500 text-white' : 'bg-border text-text-secondary'
                   }`}
                 >
-                  {done ? <Check size={12} /> : n}
+                  {done ? <Check size={12} aria-hidden="true" /> : n}
                 </span>
                 {label}
               </li>
@@ -175,7 +174,7 @@ export const Register = () => {
             <div className={rise} style={delay(0)}>
               <Label htmlFor="name">Nombre completo</Label>
               <div className="group relative">
-                <User size={18} className={fieldIcon} />
+                <User size={18} className={fieldIcon} aria-hidden="true" />
                 <Input
                   id="name"
                   autoComplete="name"
@@ -191,11 +190,12 @@ export const Register = () => {
             <div className={rise} style={delay(70)}>
               <Label htmlFor="email">Correo electrónico</Label>
               <div className="group relative">
-                <Mail size={18} className={fieldIcon} />
+                <Mail size={18} className={fieldIcon} aria-hidden="true" />
                 <Input
                   id="email"
                   type="email"
                   autoComplete="email"
+                  inputMode="email"
                   required
                   value={form.email}
                   onChange={setField('email')}
@@ -208,71 +208,27 @@ export const Register = () => {
             <div className={rise} style={delay(140)}>
               <Label htmlFor="password">Contraseña</Label>
               <div className="group relative">
-                <Lock size={18} className={fieldIcon} />
+                <Lock size={18} className={fieldIcon} aria-hidden="true" />
+                {/* Input ya incluye el botón de mostrar/ocultar para type="password" */}
                 <Input
                   id="password"
-                  type={showPassword ? 'text' : 'password'}
+                  type="password"
                   autoComplete="new-password"
                   required
                   minLength={8}
                   value={form.password}
                   onChange={setField('password')}
                   placeholder="Mínimo 8 caracteres"
-                  className={`${inputCls} pr-11`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary transition-colors hover:text-brand-500"
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-
-              <div className="mt-2.5" aria-live="polite">
-                <div className="flex gap-1.5">
-                  {[1, 2, 3, 4].map((i) => (
-                    <span
-                      key={i}
-                      className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                        level && i <= strength ? level.bar : 'bg-border'
-                      }`}
-                    />
-                  ))}
-                </div>
-                {level && (
-                  <p className={`mt-1.5 animate-fade-in text-right text-xs font-semibold ${level.text}`}>
-                    {level.label}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className={rise} style={delay(210)}>
-              <Label htmlFor="profile-name">Apodo o nombre del perfil (opcional)</Label>
-              <p className="mt-1 text-xs text-text-secondary">
-                Ej: Firulais, Abuelo Juan… Se puede cambiar después.
-              </p>
-              <div className="group relative mt-2">
-                <User size={18} className={fieldIcon} />
-                <Input
-                  id="profile-name"
-                  type="text"
-                  autoComplete="off"
-                  value={form.profile_name}
-                  onChange={setField('profile_name')}
-                  placeholder="Nombre para mostrar del perfil"
-                  aria-label="Nombre para mostrar del perfil (opcional)"
                   className={inputCls}
                 />
               </div>
+              <PasswordStrength password={form.password} />
             </div>
 
-            <div className={rise} style={delay(280)}>
+            <div className={rise} style={delay(210)}>
               <Button type="submit" variant="primary" className="group h-12 w-full text-base">
                 Continuar
-                <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1" />
+                <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -293,7 +249,10 @@ export const Register = () => {
                   />
                   {c.link && (
                     <p className="ml-8 text-xs">
-                      <Link to={c.link} className="font-medium text-brand-500 hover:underline">
+                      <Link
+                        to={c.link}
+                        className="inline-flex min-h-[32px] items-center font-medium text-brand-500 hover:underline"
+                      >
                         {c.linkText}
                       </Link>
                     </p>
@@ -301,20 +260,20 @@ export const Register = () => {
                 </div>
               ))}
               <p className="border-t border-border pt-3 text-xs text-text-secondary">
-                Ninguna casilla viene premarcada. Cada autorización se registra con fecha, hora y versión del documento.
+                Ninguna casilla viene marcada de antemano.
               </p>
             </div>
 
-            <div className={`grid grid-cols-[auto_1fr] gap-3 ${rise}`} style={delay(380)}>
+            <div className={`grid grid-cols-[auto_1fr] gap-3 ${rise}`} style={delay(260)}>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setStep(1)}
                 disabled={loading}
-                className="h-12 px-4"
+                className="h-12 w-12 px-0"
                 aria-label="Volver al paso anterior"
               >
-                <ArrowLeft size={18} />
+                <ArrowLeft size={18} aria-hidden="true" />
               </Button>
               <Button
                 type="submit"
@@ -324,20 +283,22 @@ export const Register = () => {
               >
                 {loading ? (
                   <>
-                    <Loader2 size={18} className="animate-spin" /> Creando tu cuenta...
+                    <Loader2 size={18} className="animate-spin" aria-hidden="true" /> Creando...
                   </>
                 ) : (
-                  'Crear mi cuenta'
+                  'Crear mi perfil'
                 )}
               </Button>
             </div>
 
-            <p className="flex items-center justify-center gap-2 text-xs text-text-secondary">
-              <ShieldCheck size={14} className="flex-shrink-0 text-brand-500" />
-              Tú decides qué datos se muestran.{' '}
-              <Link to={routes.privacy} className="font-medium text-brand-500 hover:underline">
-                Cómo los protegemos
-              </Link>
+            <p className="flex items-center justify-center gap-2 text-center text-xs text-text-secondary">
+              <ShieldCheck size={14} className="flex-shrink-0 text-brand-500" aria-hidden="true" />
+              <span>
+                Tú decides qué datos se muestran.{' '}
+                <Link to={routes.privacy} className="font-medium text-brand-500 hover:underline">
+                  Cómo los protegemos
+                </Link>
+              </span>
             </p>
           </div>
         )}
@@ -346,7 +307,7 @@ export const Register = () => {
       <p className="mt-6 border-t border-border pt-5 text-center text-sm text-text-secondary">
         ¿Ya tienes cuenta?{' '}
         <Link to={routes.login} className="font-semibold text-brand-500 hover:underline">
-          Inicia sesión
+          Iniciar sesión
         </Link>
       </p>
     </AuthShell>

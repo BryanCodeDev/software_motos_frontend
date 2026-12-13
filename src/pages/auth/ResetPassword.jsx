@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { routes } from '../../utils/routes';
 import {
-  Lock, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, ShieldCheck, ShieldAlert, Loader2, KeyRound, Check, X,
+  Lock, ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck, ShieldAlert, Loader2, KeyRound, Check, X, Link2Off,
 } from 'lucide-react';
 import { Button, Input, Label } from '../../components/ui';
+import PasswordStrength from '../../components/PasswordStrength';
 import { useToast } from '../../components/useToast';
 import api from '../../api/client';
 import { showApiError } from '../../utils/errors';
@@ -27,26 +28,17 @@ const rise = 'opacity-0 animate-slide-up';
 const delay = (ms) => ({ animationDelay: `${ms}ms` });
 const fieldIcon =
   'pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary transition-colors group-focus-within:text-brand-500';
-const inputCls = 'h-11 pl-10 pr-11 text-base sm:text-sm';
+const inputCls = 'h-11 pl-10 text-base sm:text-sm';
 
 export const ResetPassword = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [expired, setExpired] = useState(false);
   const [form, setForm] = useState({ password: '', confirm: '' });
-  const [showPassword, setShowPassword] = useState(false);
 
-  useEffect(() => {
-    if (!token) {
-      toast.error('El enlace no es válido. Solicita uno nuevo.');
-      navigate(routes.forgotPassword);
-    }
-  }, [token, navigate, toast]);
-
-  const longEnough = form.password.length >= 8;
   const matches = form.confirm.length > 0 && form.password === form.confirm;
   const mismatch = form.confirm.length > 0 && form.password !== form.confirm;
 
@@ -62,15 +54,48 @@ export const ResetPassword = () => {
       setDone(true);
       toast.success('Contraseña actualizada');
     } catch (error) {
+      // 400/401/410 suelen indicar token vencido o usado; mostramos un aviso fijo con salida clara.
+      const status = error?.response?.status;
+      if (status === 400 || status === 401 || status === 410) setExpired(true);
       try {
         showApiError(error);
       } catch (err) {
-        toast.error(err.message || 'El enlace expiró o ya fue usado. Solicita uno nuevo.');
+        toast.error(err.message || 'El enlace venció o ya se usó. Pide uno nuevo.');
       }
     } finally {
       setLoading(false);
     }
   };
+
+  // Enlace inválido o vencido: mensaje fijo (no un toast que desaparece).
+  if (!token || expired) {
+    return (
+      <AuthShell aside={ASIDE}>
+        <Seo title="Enlace no válido" noindex />
+        <div className="text-center" role="alert">
+          <div className={`relative mx-auto mb-6 h-16 w-16 ${rise}`}>
+            <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-700 ring-8 ring-amber-50 animate-float">
+              <Link2Off size={28} aria-hidden="true" />
+            </span>
+          </div>
+          <h1 className={`text-3xl font-extrabold text-neutral-900 ${rise}`} style={delay(100)}>
+            Este enlace ya no sirve
+          </h1>
+          <p className={`mt-3 text-sm leading-relaxed text-text-secondary ${rise}`} style={delay(180)}>
+            Pudo vencer o ya fue usado. Pide uno nuevo y te lo enviamos por correo.
+          </p>
+          <div className={`mt-8 grid gap-3 ${rise}`} style={delay(260)}>
+            <Link to={routes.forgotPassword} className="btn-primary h-12 w-full">
+              Solicitar un enlace nuevo
+            </Link>
+            <Link to={routes.login} className="btn-ghost h-11 w-full">
+              Volver a iniciar sesión
+            </Link>
+          </div>
+        </div>
+      </AuthShell>
+    );
+  }
 
   if (done) {
     return (
@@ -80,7 +105,7 @@ export const ResetPassword = () => {
           <div className={`relative mx-auto mb-6 h-16 w-16 ${rise}`}>
             <span className="absolute inset-0 rounded-full bg-green-500/30 animate-pulse-ring" />
             <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600 ring-8 ring-green-50 animate-float">
-              <CheckCircle2 size={28} />
+              <CheckCircle2 size={28} aria-hidden="true" />
             </span>
           </div>
           <h1 className={`text-3xl font-extrabold text-neutral-900 ${rise}`} style={delay(100)}>
@@ -97,51 +122,23 @@ export const ResetPassword = () => {
     );
   }
 
-  const renderPasswordField = ({ id, label, value, field, placeholder, delayMs }) => (
-    <div className={rise} style={delay(delayMs)}>
-      <Label htmlFor={id}>{label}</Label>
-      <div className="group relative">
-        <Lock size={18} className={fieldIcon} />
-        <Input
-          id={id}
-          type={showPassword ? 'text' : 'password'}
-          autoComplete="new-password"
-          required
-          minLength={field === 'password' ? 8 : undefined}
-          value={value}
-          onChange={(e) => setForm({ ...form, [field]: e.target.value })}
-          placeholder={placeholder}
-          className={inputCls}
-        />
-        <button
-          type="button"
-          onClick={() => setShowPassword((v) => !v)}
-          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary transition-colors hover:text-brand-500"
-          aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-        >
-          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-        </button>
-      </div>
-    </div>
-  );
-
   return (
     <AuthShell aside={ASIDE}>
       <Seo title="Restablecer contraseña" noindex />
 
       <Link
         to={routes.login}
-        className={`group inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-500 ${rise}`}
+        className={`group inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-500 ${rise}`}
       >
-        <ArrowLeft size={16} className="transition-transform duration-200 group-hover:-translate-x-1" />
+        <ArrowLeft size={16} className="transition-transform duration-200 group-hover:-translate-x-1" aria-hidden="true" />
         Volver
       </Link>
 
-      <div className={`mb-8 mt-6 text-center ${rise}`} style={delay(80)}>
+      <div className={`mb-8 mt-2 text-center ${rise}`} style={delay(80)}>
         <div className="relative mx-auto mb-5 h-14 w-14">
           <span className="absolute inset-0 rounded-2xl bg-brand-500/40 animate-pulse-ring" />
           <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-glow animate-float">
-            <KeyRound size={24} />
+            <KeyRound size={24} aria-hidden="true" />
           </span>
         </div>
         <h1 className="text-3xl font-extrabold text-neutral-900">Nueva contraseña</h1>
@@ -149,57 +146,67 @@ export const ResetPassword = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          {renderPasswordField({
-            id: 'password',
-            label: 'Contraseña nueva',
-            value: form.password,
-            field: 'password',
-            placeholder: 'Mínimo 8 caracteres',
-            delayMs: 160,
-          })}
-          {form.password && (
-            <p
-              className={`mt-1.5 flex animate-fade-in items-center gap-1.5 text-xs ${
-                longEnough ? 'text-green-700' : 'text-text-secondary'
-              }`}
-            >
-              {longEnough ? <Check size={14} /> : <X size={14} />} Al menos 8 caracteres
-            </p>
-          )}
+        <div className={rise} style={delay(160)}>
+          <Label htmlFor="password">Contraseña nueva</Label>
+          <div className="group relative">
+            <Lock size={18} className={fieldIcon} aria-hidden="true" />
+            {/* Input ya incluye el botón de mostrar/ocultar para type="password" */}
+            <Input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder="Mínimo 8 caracteres"
+              className={inputCls}
+            />
+          </div>
+          <PasswordStrength password={form.password} />
         </div>
 
-        <div>
-          {renderPasswordField({
-            id: 'confirm',
-            label: 'Repite la contraseña',
-            value: form.confirm,
-            field: 'confirm',
-            placeholder: 'Escríbela de nuevo',
-            delayMs: 220,
-          })}
-          {matches && (
-            <p className="mt-1.5 flex animate-fade-in items-center gap-1.5 text-xs text-green-700">
-              <Check size={14} /> Las contraseñas coinciden
-            </p>
-          )}
-          {mismatch && (
-            <p className="mt-1.5 flex animate-fade-in items-center gap-1.5 text-xs text-red-600">
-              <X size={14} /> Las contraseñas no coinciden
-            </p>
-          )}
+        <div className={rise} style={delay(220)}>
+          <Label htmlFor="confirm">Repite la contraseña</Label>
+          <div className="group relative">
+            <Lock size={18} className={fieldIcon} aria-hidden="true" />
+            <Input
+              id="confirm"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={form.confirm}
+              onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+              placeholder="Escríbela de nuevo"
+              className={inputCls}
+              error={mismatch}
+              aria-describedby="confirm-status"
+            />
+          </div>
+          <div id="confirm-status" aria-live="polite">
+            {matches && (
+              <p className="mt-1.5 flex animate-fade-in items-center gap-1.5 text-xs font-medium text-green-700">
+                <Check size={14} aria-hidden="true" /> Las contraseñas coinciden
+              </p>
+            )}
+            {mismatch && (
+              <p className="mt-1.5 flex animate-fade-in items-center gap-1.5 text-xs font-medium text-rose-700">
+                <X size={14} aria-hidden="true" /> Las contraseñas no coinciden
+              </p>
+            )}
+          </div>
         </div>
 
         <div className={rise} style={delay(300)}>
           <Button type="submit" variant="primary" disabled={loading} className="group h-12 w-full text-base">
             {loading ? (
               <>
-                <Loader2 size={18} className="animate-spin" /> Guardando...
+                <Loader2 size={18} className="animate-spin" aria-hidden="true" /> Guardando...
               </>
             ) : (
               <>
                 Guardar contraseña
-                <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1" />
+                <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
               </>
             )}
           </Button>

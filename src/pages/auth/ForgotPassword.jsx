@@ -12,8 +12,8 @@ import AuthShell from '../../components/AuthShell';
 const ASIDE = {
   badge: 'Recuperar acceso',
   line1: 'Recupera tu cuenta',
-  accent: 'en un par de minutos.',
-  text: 'Te enviaremos un enlace seguro para crear una contraseña nueva.',
+  accent: 'de forma segura.',
+  text: 'Te enviamos un enlace para crear una contraseña nueva.',
   items: [
     { icon: Send, title: 'Enlace por correo', desc: 'Directo a tu bandeja de entrada' },
     { icon: Clock, title: 'Válido por 1 hora', desc: 'Caduca por tu seguridad' },
@@ -69,9 +69,9 @@ export const ForgotPassword = () => {
 
           <div className={`mt-8 grid gap-3 ${rise}`} style={delay(260)}>
             <Link to={routes.login} className="btn-primary h-12 w-full">
-              Volver a iniciar sesión
+              Ir a iniciar sesión
             </Link>
-            <button type="button" onClick={() => setSent(false)} className="btn-ghost w-full">
+            <button type="button" onClick={() => setSent(false)} className="btn-ghost h-11 w-full">
               Usar otro correo
             </button>
           </div>
@@ -86,7 +86,7 @@ export const ForgotPassword = () => {
 
       <Link
         to={routes.login}
-        className={`group inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-500 ${rise}`}
+        className={`group inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-text-secondary transition-colors hover:text-brand-500 ${rise}`}
       >
         <ArrowLeft size={16} className="transition-transform duration-200 group-hover:-translate-x-1" />
         Volver
@@ -115,6 +115,7 @@ export const ForgotPassword = () => {
               id="email"
               type="email"
               autoComplete="email"
+              inputMode="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
