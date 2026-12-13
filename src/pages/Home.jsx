@@ -183,7 +183,7 @@ const Marquee = () => {
   const reduce = useReducedMotion();
   const items = [...marquee, ...marquee];
   return (
-    <div className="overflow-hidden border-y border-brand-700/40 bg-brand-500 py-3 text-white" aria-label="Para quién es">
+    <div className="overflow-hidden border-y border-brand-900/40 bg-brand-900 py-3 text-white" aria-label="Para quién es">
       <motion.ul
         className="flex w-max gap-10 pr-10"
         animate={reduce ? undefined : { x: ['0%', '-50%'] }}

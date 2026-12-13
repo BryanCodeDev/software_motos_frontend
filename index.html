@@ -219,5 +219,12 @@
   <body class="antialiased selection:bg-brand-accent selection:text-brand-dark">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch((err) => {
+          console.warn('ServiceWorker registration failed:', err);
+        });
+      }
+    </script>
   </body>
 </html>

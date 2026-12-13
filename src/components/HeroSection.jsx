@@ -403,6 +403,8 @@ export const HeroSection = () => {
           className="absolute inset-0 -z-20 h-full w-full select-none object-cover object-bottom lg:object-right"
           decoding="async"
           draggable="false"
+          fetchPriority="high"
+          loading="eager"
         />
       </picture>
 
