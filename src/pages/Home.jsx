@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   motion,
   AnimatePresence,
-  animate,
-  useInView,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -14,7 +12,6 @@ import { useAuth } from '../contexts/useAuth';
 import {
   ScanLine,
   SlidersHorizontal,
-  Lock,
   HeartPulse,
   Users,
   QrCode,
@@ -24,16 +21,17 @@ import {
   ArrowRight,
   Phone,
   Bike,
+  Gauge,
+  Car,
   PawPrint,
   Backpack,
-  Baby,
   Mountain,
+  UserPlus,
   Package,
-  Clock,
   User,
   Droplet,
   AlertTriangle,
-  Info,
+  MapPin,
   ChevronsRight,
 } from 'lucide-react';
 import { Card } from '../components/ui';
@@ -43,6 +41,7 @@ import { Reveal, SectionHeading, Accordion } from '../components/Section';
 import { homeFaqs } from '../data/faqs';
 import { productPlans } from '../data/products';
 import { PlanCard } from '../components/PlanCard';
+import { STICKER_DESIGNS, stickerImageUrl, stickerLabel } from '../config/stickerDesigns';
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -55,60 +54,41 @@ const FEATURED_PLANS = ['Perfil individual', 'Familiar x3'];
 const featured = FEATURED_PLANS.map((name) => productPlans.find((p) => p.name === name)).filter(Boolean);
 const homePlans = featured.length === FEATURED_PLANS.length ? featured : productPlans.slice(0, 2);
 
-/* Precio "desde" tomado del catálogo: una sola fuente de verdad. */
-const priceOf = (name) => productPlans.find((p) => p.name === name)?.price;
+/* Diseños reales de stickers (los mismos del catálogo), máximo 4 en el inicio. */
+const stickerPreview = (STICKER_DESIGNS || []).slice(0, 4).map((design) => ({
+  design,
+  variant: design.variants?.[0],
+}));
 
 /* Cinta de públicos */
 const marquee = [
-  { icon: Bike, t: 'Motociclistas' },
+  { icon: Gauge, t: 'Motociclistas' },
+  { icon: Bike, t: 'Ciclistas' },
+  { icon: Car, t: 'Viajeros y conductores' },
+  { icon: Mountain, t: 'Deportistas' },
   { icon: Users, t: 'Familias' },
   { icon: PawPrint, t: 'Mascotas' },
-  { icon: Backpack, t: 'Viajeros' },
-  { icon: Mountain, t: 'Deportistas' },
-  { icon: Baby, t: 'Niños' },
-  { icon: HeartPulse, t: 'Adultos mayores' },
-];
-
-/* Cifras de la propuesta (sin datos inventados) */
-const stats = [
-  { icon: QrCode, to: 1, prefix: '', suffix: '', t: 'QR permanente', d: 'Uno por perfil, nunca cambia' },
-  { icon: Lock, to: 0, prefix: '', suffix: '', t: 'Datos dentro del QR', d: 'Solo contiene un código aleatorio' },
-  { icon: SlidersHorizontal, to: 100, prefix: '', suffix: '%', t: 'Control por campo', d: 'Tú decides qué se muestra' },
-  { icon: Clock, to: 2, prefix: '', suffix: ' min', t: 'Para dejarlo listo', d: 'Perfil y contactos' },
-];
-
-const pillars = [
-  { icon: HeartPulse, title: 'Perfil de emergencia', text: 'Datos médicos, alergias y grupo sanguíneo.' },
-  { icon: Users, title: 'Contactos con prioridad', text: 'A quién llamar primero y qué relación tiene contigo.' },
-  { icon: QrCode, title: 'QR permanente', text: 'Un código aleatorio que no cambia aunque edites tu perfil.' },
-  { icon: Package, title: 'Stickers físicos', text: 'Con tu diseño, para el casco, la moto o la mochila.' },
-];
-
-const scene = [
-  { icon: ScanLine, title: 'Escanean tu QR', text: 'Con la cámara, sin instalar nada.' },
-  { icon: HeartPulse, title: 'Ven tu información', text: 'Solo los campos que marcaste como públicos.' },
-  { icon: Phone, title: 'Llaman a tu contacto', text: 'Con un toque, empezando por el prioritario.' },
-];
-
-/* Para quién es: cada tarjeta lleva al catálogo */
-const audiences = [
-  { icon: Bike, title: 'Motociclistas', text: 'Un sticker en el casco o la moto para que quien te auxilie sepa a quién llamar.', plan: 'Perfil individual' },
-  { icon: Users, title: 'Familias', text: 'Un perfil y un QR independientes para cada integrante.', plan: 'Familiar x3' },
-  { icon: PawPrint, title: 'Mascotas', text: 'Perfil veterinario y contacto del dueño, por si se pierde.', plan: 'Mascota individual' },
 ];
 
 const steps = [
-  { icon: HeartPulse, title: 'Crea tu perfil', text: 'Regístrate y agrega tus datos médicos.' },
-  { icon: Users, title: 'Agrega contactos', text: 'Define a quién llamar primero.' },
-  { icon: SlidersHorizontal, title: 'Decide qué se ve', text: 'Cada campo, público o privado.' },
-  { icon: Package, title: 'Pide tus stickers', text: 'Elige el diseño, activa tu QR y sigue el envío.' },
+  { icon: UserPlus, title: 'Crea tu perfil', text: 'Para ti, un familiar o tu mascota.' },
+  { icon: SlidersHorizontal, title: 'Elige qué compartir', text: 'Agrega contactos y decide qué se ve.' },
+  { icon: Package, title: 'Pide tus stickers', text: 'Escoge el diseño. Tu QR se activa al pagar.' },
+  { icon: ScanLine, title: 'Pégalo y listo', text: 'Quien lo escanee verá solo lo que autorizaste.' },
+];
+
+/* Lo que ocurre al escanear */
+const scene = [
+  { icon: ScanLine, text: 'Escanean con la cámara' },
+  { icon: HeartPulse, text: 'Ven lo que autorizaste' },
+  { icon: Phone, text: 'Llaman a tu contacto' },
 ];
 
 const privacyPoints = [
-  { icon: EyeOff, t: 'Lo privado no se muestra', d: 'Lo que no marcas como público nunca aparece.' },
-  { icon: QrCode, t: 'QR sin datos', d: 'Cada código es aleatorio y difícil de adivinar.' },
-  { icon: ScanLine, t: 'Escaneos registrados', d: 'Cada lectura queda guardada para auditoría.' },
-  { icon: ShieldCheck, t: 'Desactívalo al instante', d: 'Si pierdes un sticker, lo bloqueas desde tu cuenta.' },
+  { icon: EyeOff, t: 'Lo privado, privado', d: 'Lo que no marcas nunca aparece.' },
+  { icon: QrCode, t: 'QR sin datos', d: 'Solo guarda un código aleatorio.' },
+  { icon: ScanLine, t: 'Escaneos registrados', d: 'Cada lectura queda guardada.' },
+  { icon: ShieldCheck, t: 'Bloqueo al instante', d: 'Si pierdes un sticker, lo desactivas.' },
 ];
 
 /* Campos del demo interactivo de privacidad */
@@ -119,16 +99,17 @@ const demoFields = [
   { id: 'allergy', icon: AlertTriangle, label: 'Alergias', on: false },
 ];
 
-/* Índice de la landing: en móvil se desliza de lado; cada chip lleva a su sección */
-const navItems = [
-  { id: 'incluye', icon: Package, label: 'Qué incluye' },
-  { id: 'emergencia', icon: ScanLine, label: 'En una emergencia' },
-  { id: 'publico', icon: Users, label: 'Para quién' },
-  { id: 'como-funciona', icon: SlidersHorizontal, label: 'Cómo funciona' },
-  { id: 'privacidad', icon: ShieldCheck, label: 'Privacidad' },
-  { id: 'productos', icon: QrCode, label: 'Productos' },
-  { id: 'faq', icon: Info, label: 'Preguntas' },
+/* Para quién: una sola sección, una línea por público */
+const audiences = [
+  { icon: Gauge, title: 'Motociclistas', text: 'En el casco o en la moto.' },
+  { icon: Bike, title: 'Ciclistas', text: 'En la bici o en el casco.' },
+  { icon: Car, title: 'Viajeros y conductores', text: 'Contactos a la mano en ruta.' },
+  { icon: Backpack, title: 'Deportistas', text: 'Para entrenar y salir al aire libre.' },
+  { icon: Users, title: 'Familias', text: 'Un perfil para cada integrante.' },
+  { icon: PawPrint, title: 'Mascotas', text: 'Quien la encuentre podrá contactarte.' },
 ];
+
+const cities = ['Bogotá', 'Facatativá', 'Bojacá', 'Mosquera', 'Madrid', 'Funza'];
 
 /* Datos estructurados para resultados enriquecidos en Google. */
 const faqJsonLd = {
@@ -155,28 +136,6 @@ const ScrollProgress = () => {
       style={{ scaleX }}
       className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-brand-400 via-brand-500 to-brand-700"
     />
-  );
-};
-
-/** Número que cuenta hasta su valor al entrar en pantalla. */
-const Counter = ({ to, prefix = '', suffix = '' }) => {
-  const reduce = useReducedMotion();
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-40px' });
-  const [val, setVal] = useState(reduce ? to : 0);
-
-  useEffect(() => {
-    if (!inView || reduce) return undefined;
-    const controls = animate(0, to, { duration: 1.4, ease: EASE, onUpdate: (v) => setVal(Math.round(v)) });
-    return () => controls.stop();
-  }, [inView, reduce, to]);
-
-  return (
-    <span ref={ref} className="tabular-nums">
-      {prefix}
-      {reduce ? to : val}
-      {suffix}
-    </span>
   );
 };
 
@@ -210,7 +169,7 @@ const SpotlightCard = ({ children, className = '' }) => {
 const TextLink = ({ to, children, dark = false }) => (
   <Link
     to={to}
-    className={`group inline-flex items-center gap-2 font-semibold transition-colors ${
+    className={`group inline-flex min-h-[44px] items-center gap-2 font-semibold transition-colors ${
       dark ? 'text-brand-300 hover:text-white' : 'text-brand-500 hover:text-brand-600'
     }`}
   >
@@ -274,7 +233,7 @@ const PrivacyDemo = () => {
                 role="switch"
                 aria-checked={on}
                 onClick={() => toggle(id)}
-                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                className={`flex min-h-[56px] w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                   on ? 'border-brand-500/40 bg-brand-50' : 'border-border bg-neutral-50'
                 }`}
               >
@@ -317,35 +276,8 @@ const PrivacyDemo = () => {
           );
         })}
       </ul>
+      <p className="mt-3 text-center text-[11px] text-text-secondary">Demostración con datos de ejemplo.</p>
     </div>
-  );
-};
-
-/** Índice rápido: chips con icono que se deslizan en móvil y se centran en pantallas amplias. */
-const QuickNav = () => {
-  const go = (e, id) => {
-    e.preventDefault();
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-  return (
-    <nav aria-label="Secciones de la página" className="border-b border-border/60 bg-white">
-      <div className="container-page">
-        <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
-          {navItems.map(({ id, icon: Icon, label }) => (
-            <li key={id} className="flex-none">
-              <a
-                href={`#${id}`}
-                onClick={(e) => go(e, id)}
-                className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-brand-50 px-4 text-sm font-semibold text-neutral-900 transition-all duration-200 hover:border-brand-500/50 hover:bg-white hover:text-brand-500 active:scale-95"
-              >
-                <Icon className="h-4 w-4 text-brand-500" aria-hidden="true" />
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </nav>
   );
 };
 
@@ -358,207 +290,77 @@ const hideScrollbar = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
 export const Home = () => {
   const reduce = useReducedMotion();
   const { isAuthenticated } = useAuth();
+  const primaryHref = isAuthenticated ? routes.dashboard : routes.register;
+  const primaryLabel = isAuthenticated ? 'Ir a mi panel' : 'Crear mi perfil';
 
   return (
     // El <main id="contenido"> lo aporta PublicLayout.
     <div className="flex min-h-screen flex-col">
       <Seo
         title="Inicio"
-        description="Perfil de emergencia con código QR para motociclistas, familias y mascotas en Bogotá, Facatativá, Bojacá, Mosquera, Madrid y Funza. Si no puedes hablar, tu información habla por ti."
+        description="Identificación digital con código QR para personas y mascotas. Crea tu perfil, agrega contactos de emergencia y decide qué información compartes con stickers QR personalizados. Disponible en todo Colombia, con envíos a cualquier ciudad."
         jsonLd={faqJsonLd}
         breadcrumbs={[{ name: 'Inicio', url: '/' }]}
-        cities={['Bogotá', 'Facatativá', 'Bojacá', 'Mosquera', 'Madrid', 'Funza']}
+        cities={cities}
       />
       <ScrollProgress />
 
       <HeroSection />
       <Marquee />
-      <QuickNav />
-
-      {/* CIFRAS */}
-      <section className="border-b border-border/60 bg-white" aria-label="Por qué confiar">
-        <div className="container-page">
-          <ul className="grid grid-cols-2 divide-x divide-y divide-border/60 lg:grid-cols-4 lg:divide-y-0">
-            {stats.map(({ icon: Icon, to, prefix, suffix, t, d }, i) => (
-              <Reveal as="li" key={t} delay={i * 0.07} y={14} className="group p-4 sm:p-5 lg:p-7">
-                <div className="mb-2 flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-brand-500/10 text-brand-500 transition-all duration-300 group-hover:scale-110 group-hover:bg-brand-500 group-hover:text-white">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="text-2xl font-extrabold text-neutral-900 sm:text-3xl">
-                    <Counter to={to} prefix={prefix} suffix={suffix} />
-                  </span>
-                </div>
-                <p className="text-sm font-semibold text-neutral-900">{t}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">{d}</p>
-              </Reveal>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* QUÉ INCLUYE: 2 columnas compactas en móvil para recorrer menos */}
-      <section id="incluye" className="section section-alt scroll-mt-20">
-        <div className="container-page">
-          <SectionHeading
-            eyebrow="Qué incluye"
-            title="Todo lo que necesitas para estar preparado"
-            subtitle="Un perfil, un QR y stickers para llevarlo contigo."
-          />
-          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
-            {pillars.map(({ icon: Icon, title, text }, i) => (
-              <Reveal key={title} delay={i * 0.08} className="h-full">
-                <SpotlightCard className="p-4 sm:p-7">
-                  <div className="mb-3 flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-glow transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 sm:mb-5 sm:h-12 sm:w-12">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="mb-1 text-sm font-bold leading-snug text-neutral-900 sm:mb-2 sm:text-lg">{title}</h3>
-                  <p className="text-xs leading-relaxed text-text-secondary sm:text-sm">{text}</p>
-                </SpotlightCard>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* QUÉ PASA EN UNA EMERGENCIA */}
-      <section id="emergencia" className="section scroll-mt-20">
-        <div className="container-page">
-          <SectionHeading
-            eyebrow="En una emergencia"
-            title="Así te ayuda tu QR en tres pasos"
-            subtitle="Quien te auxilie solo necesita su celular."
-          />
-          <ol className="relative grid gap-8 md:grid-cols-3 md:gap-6">
-            <motion.span
-              aria-hidden="true"
-              className="absolute left-[16%] right-[16%] top-7 hidden h-px origin-left bg-gradient-to-r from-brand-500/20 via-brand-500/50 to-brand-500/20 md:block"
-              initial={reduce ? false : { scaleX: 0 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: true, margin: '-80px' }}
-              transition={{ duration: 1.1, delay: 0.2, ease: EASE }}
-            />
-            {scene.map(({ icon: Icon, title, text }, i) => (
-              <Reveal
-                as="li"
-                key={title}
-                delay={i * 0.18}
-                className="relative flex items-start gap-4 text-left md:flex-col md:items-center md:text-center"
-              >
-                {i < scene.length - 1 && (
-                  <span aria-hidden="true" className="absolute left-6 top-14 h-[calc(100%-1rem)] w-px bg-gradient-to-b from-brand-500/40 to-transparent md:hidden" />
-                )}
-                <span className="relative flex h-12 w-12 flex-none items-center justify-center md:mb-5 md:h-14 md:w-14">
-                  <span aria-hidden="true" className="absolute inset-0 rounded-full bg-brand-500/40 animate-pulse-ring" />
-                  <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-brand-500 text-white shadow-glow ring-4 ring-brand-50 transition-transform duration-300 hover:scale-110 md:h-14 md:w-14 md:ring-8">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                </span>
-                <div>
-                  <p className="mb-0.5 text-xs font-bold uppercase tracking-wider text-brand-500 md:hidden">Paso {i + 1}</p>
-                  <h3 className="mb-1 font-bold text-neutral-900 md:mb-1.5 md:text-lg">{title}</h3>
-                  <p className="max-w-xs text-sm leading-relaxed text-text-secondary">{text}</p>
-                </div>
-              </Reveal>
-            ))}
-          </ol>
-          <p className="mt-10 rounded-xl bg-brand-100/70 px-4 py-3 text-center text-xs leading-relaxed text-text-secondary">
-            Requiere internet. Herramienta de apoyo: no reemplaza a los servicios oficiales de emergencia.
-          </p>
-        </div>
-      </section>
-
-      {/* PARA QUIÉN ES: en móvil se desliza de lado, en pantallas amplias es una grilla */}
-      <section id="publico" className="section section-alt scroll-mt-20">
-        <div className="container-page">
-          <SectionHeading
-            eyebrow="Para quién es"
-            title="Para ti, tu familia y tu mascota"
-            subtitle="Cada perfil tiene su propio QR."
-          />
-          <div
-            className={`-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 ${hideScrollbar}`}
-          >
-            {audiences.map(({ icon: Icon, title, text, plan }, i) => (
-              <Reveal key={title} delay={i * 0.1} className="w-[82%] flex-none snap-center sm:w-[60%] md:w-auto">
-                <Link to={routes.products} className="group block h-full rounded-2xl focus-ring">
-                  <SpotlightCard className="p-5 sm:p-7">
-                    <div className="mb-4 flex items-center justify-between">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500 transition-all duration-300 group-hover:bg-brand-500 group-hover:text-white">
-                        <Icon className="h-6 w-6" aria-hidden="true" />
-                      </span>
-                      {priceOf(plan) && (
-                        <span className="rounded-full border border-brand-500/30 bg-white px-3 py-1 text-xs font-semibold text-brand-500">
-                          Desde {priceOf(plan)}
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="mb-1.5 text-lg font-bold text-neutral-900">{title}</h3>
-                    <p className="mb-5 text-sm leading-relaxed text-text-secondary">{text}</p>
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand-500">
-                      Ver plan
-                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
-                    </span>
-                  </SpotlightCard>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-          <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-text-secondary md:hidden">
-            Desliza para ver más
-            <ChevronsRight className="h-4 w-4 text-brand-500" aria-hidden="true" />
-          </p>
-        </div>
-      </section>
 
       {/* CÓMO FUNCIONA */}
       <section id="como-funciona" className="section scroll-mt-20">
         <div className="container-page">
           <SectionHeading
             eyebrow="Cómo funciona"
-            title="Cómo empezar en cuatro pasos"
-            subtitle="Del registro al sticker en tu casco."
+            title="Empieza en cuatro pasos"
+            subtitle="Del registro al sticker, sin complicaciones."
           />
-          <ol className="grid gap-5 lg:grid-cols-4 lg:gap-6">
+          <ol className="relative grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+            <motion.span
+              aria-hidden="true"
+              className="absolute left-[12%] right-[12%] top-[3.25rem] hidden h-px origin-left bg-gradient-to-r from-brand-500/20 via-brand-500/50 to-brand-500/20 lg:block"
+              initial={reduce ? false : { scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 1.1, delay: 0.2, ease: EASE }}
+            />
             {steps.map(({ icon: Icon, title, text }, i) => (
-              <Reveal as="li" key={title} delay={i * 0.1} className="relative list-none pl-16 lg:pl-0">
-                {i < steps.length - 1 && (
-                  <span aria-hidden="true" className="absolute left-[1.35rem] top-12 h-[calc(100%+0.5rem)] w-px bg-brand-200 lg:hidden" />
-                )}
-                <span
-                  aria-hidden="true"
-                  className="absolute left-0 top-0 flex h-11 w-11 items-center justify-center rounded-full bg-brand-500 text-sm font-bold text-white shadow-glow ring-4 ring-brand-50 lg:hidden"
-                >
-                  {i + 1}
-                </span>
-                <Card className="group h-full p-4 sm:p-6">
-                  <div className="mb-3 flex items-center justify-between lg:mb-5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-500 text-white transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </div>
+              <Reveal as="li" key={title} delay={i * 0.1} className="relative list-none">
+                <Card className="group relative flex h-full items-start gap-4 p-4 sm:flex-col sm:gap-5 sm:p-6">
+                  <div className="relative flex-none">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-glow transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </span>
                     <span
-                      className="hidden text-3xl font-bold tabular-nums text-brand-200 transition-colors duration-300 group-hover:text-brand-500 lg:block"
                       aria-hidden="true"
+                      className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-xs font-bold text-brand-500 ring-2 ring-brand-500/30"
                     >
-                      {String(i + 1).padStart(2, '0')}
+                      {i + 1}
                     </span>
                   </div>
-                  <h3 className="mb-1.5 font-bold text-neutral-900">
-                    <span className="sr-only">Paso {i + 1}: </span>
-                    {title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-text-secondary">{text}</p>
+                  <div>
+                    <h3 className="mb-1 text-base font-bold text-neutral-900 sm:text-lg">
+                      <span className="sr-only">Paso {i + 1}: </span>
+                      {title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-text-secondary">{text}</p>
+                  </div>
                 </Card>
               </Reveal>
             ))}
           </ol>
-          <div className="mt-10 text-center">
+          <div className="mt-8 flex flex-col items-center gap-2 sm:mt-10 sm:flex-row sm:justify-center sm:gap-8">
+            <Link to={primaryHref} className="btn-primary group min-h-[48px] w-full px-6 text-sm sm:w-auto">
+              {primaryLabel}
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+            </Link>
             <TextLink to={routes.howItWorks}>Ver el proceso completo</TextLink>
           </div>
         </div>
       </section>
 
-      {/* PRIVACIDAD (sección oscura) */}
+      {/* QUÉ VE QUIEN ESCANEA + PRIVACIDAD (sección oscura) */}
       <section id="privacidad" className="section relative scroll-mt-20 overflow-hidden bg-brand-900 text-white">
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-500/30 blur-3xl animate-float" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-brand-700/40 blur-3xl" aria-hidden="true" />
@@ -568,14 +370,32 @@ export const Home = () => {
             <Reveal>
               <span className="mb-4 inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-300">
                 <span className="h-px w-6 bg-brand-300" aria-hidden="true" />
-                Privacidad y seguridad
+                Al escanear el QR
               </span>
-              <h2 className="mb-4 text-3xl font-bold leading-tight [text-wrap:balance] lg:text-4xl">
-                Tus datos, bajo tus reglas
+              <h2 className="mb-3 text-3xl font-bold leading-tight [text-wrap:balance] lg:text-4xl">
+                Quien escanea ve solo lo que tú autorizas
               </h2>
               <p className="mb-6 leading-relaxed text-white/80">
-                Al escanear el QR se abre tu perfil, y este muestra únicamente los campos que marcaste como públicos.
+                Tú eliges cada dato, uno por uno. Lo demás permanece privado.
               </p>
+
+              <ul className="mb-6 grid gap-2.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+                {scene.map(({ icon: Icon, text }, i) => (
+                  <li
+                    key={text}
+                    className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-3 text-sm font-medium backdrop-blur-sm"
+                  >
+                    <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-brand-500 text-white shadow-glow">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="leading-snug">
+                      <span className="sr-only">{i + 1}. </span>
+                      {text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
               <TextLink to={routes.privacy} dark>
                 Cómo protegemos tu información
               </TextLink>
@@ -589,24 +409,88 @@ export const Home = () => {
             {privacyPoints.map(({ icon: Icon, t, d }, i) => (
               <Reveal key={t} delay={i * 0.08} className="h-full">
                 <div className="group h-full rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand-300/40 hover:bg-white/10 sm:p-5">
-                  <Icon className="mb-3 h-5 w-5 text-brand-300 transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
+                  <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-brand-300 transition-colors duration-300 group-hover:bg-brand-500 group-hover:text-white">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   <h3 className="mb-1 text-sm font-semibold">{t}</h3>
                   <p className="text-xs leading-relaxed text-white/70">{d}</p>
                 </div>
               </Reveal>
             ))}
           </div>
+
+          <p className="mt-8 text-center text-xs leading-relaxed text-white/60">
+            Requiere internet. Herramienta de apoyo: no reemplaza a los servicios oficiales de emergencia.
+          </p>
         </div>
       </section>
 
-      {/* PRODUCTOS */}
-      <section id="productos" className="section scroll-mt-20">
+      {/* PARA QUIÉN ES */}
+      <section id="publico" className="section scroll-mt-20">
         <div className="container-page">
           <SectionHeading
-            eyebrow="Productos"
-            title="Pon tu QR a la vista"
-            subtitle="Elige tu pack y el diseño de tus stickers."
+            eyebrow="Para quién es"
+            title="Una solución para cada situación"
+            subtitle="Cada perfil tiene su propio QR."
           />
+          <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+            {audiences.map(({ icon: Icon, title, text }, i) => (
+              <Reveal as="li" key={title} delay={(i % 3) * 0.08} className="h-full list-none">
+                <SpotlightCard className="p-4 sm:p-6">
+                  <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500 transition-all duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-brand-500 group-hover:text-white sm:mb-4 sm:h-14 sm:w-14">
+                    <Icon className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
+                  </span>
+                  <h3 className="mb-1 text-sm font-bold leading-snug text-neutral-900 sm:text-lg">{title}</h3>
+                  <p className="text-xs leading-relaxed text-text-secondary sm:text-sm">{text}</p>
+                </SpotlightCard>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* STICKERS Y PLANES */}
+      <section id="productos" className="section section-alt scroll-mt-20">
+        <div className="container-page">
+          <SectionHeading
+            eyebrow="Stickers"
+            title="Tu QR, siempre a la vista"
+            subtitle="Elige el diseño de tus stickers y tu plan. Pago único."
+          />
+
+          {stickerPreview.length > 0 && (
+            <div className="mb-10 sm:mb-12">
+              <ul className={`-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 ${hideScrollbar}`}>
+                {stickerPreview.map(({ design, variant }, i) => (
+                  <Reveal as="li" key={design.id} delay={i * 0.08} className="w-[44%] flex-none snap-center list-none sm:w-auto">
+                    <Link
+                      to={routes.products}
+                      className="group block rounded-2xl border border-border bg-white p-3 transition-all duration-300 hover:-translate-y-1 hover:border-brand-500/40 hover:shadow-soft focus-ring sm:p-4"
+                    >
+                      {variant && (
+                        <img
+                          src={stickerImageUrl(variant)}
+                          alt={stickerLabel(design.id, variant.color)}
+                          width="160"
+                          height="160"
+                          loading="lazy"
+                          decoding="async"
+                          className="aspect-square w-full object-contain object-center transition-transform duration-500 group-hover:scale-105 group-hover:-rotate-2"
+                        />
+                      )}
+                      <p className="mt-2 text-center text-sm font-semibold text-neutral-900">{design.name}</p>
+                    </Link>
+                  </Reveal>
+                ))}
+              </ul>
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-text-secondary sm:hidden">
+                Desliza para ver más
+                <ChevronsRight className="h-4 w-4 text-brand-500" aria-hidden="true" />
+              </p>
+              <p className="mt-3 text-center text-sm text-text-secondary">Cada sticker lleva tu QR personal.</p>
+            </div>
+          )}
+
           <div
             className={`-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 pt-2 sm:-mx-6 sm:px-6 md:mx-auto md:grid md:max-w-4xl md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 md:pt-0 ${hideScrollbar}`}
           >
@@ -620,19 +504,19 @@ export const Home = () => {
             Desliza para ver más
             <ChevronsRight className="h-4 w-4 text-brand-500" aria-hidden="true" />
           </p>
-          <div className="mt-10 text-center">
-            <TextLink to={routes.products}>Ver todos los productos</TextLink>
+          <div className="mt-8 text-center">
+            <TextLink to={routes.products}>Ver todos los planes y diseños</TextLink>
           </div>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section id="faq" className="section section-alt scroll-mt-20">
+      {/* PREGUNTAS FRECUENTES */}
+      <section id="faq" className="section scroll-mt-20">
         <div className="container-page">
           <SectionHeading
             eyebrow="Preguntas frecuentes"
             title="Resolvemos tus dudas"
-            subtitle="Lo esencial antes de crear tu perfil."
+            subtitle="Lo esencial antes de empezar."
           />
           <div className="mx-auto max-w-3xl">
             <Accordion items={homeFaqs} />
@@ -643,61 +527,47 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* COBERTURA LOCAL */}
-      <section id="cobertura" className="section bg-brand-900 text-white scroll-mt-20">
-        <div className="container-page relative overflow-hidden">
-          <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-700/30 blur-3xl animate-float" aria-hidden="true" />
-          <SectionHeading
-            eyebrow="Cobertura"
-            title="Disponible en Bogotá y toda la sabana occidental"
-            subtitle="Compra tus stickers y recibe en tu ciudad."
-          />
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6 mt-10">
-            {['Bogotá', 'Facatativá', 'Bojacá', 'Mosquera', 'Madrid', 'Funza'].map((city, i) => (
-              <li key={city} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm sm:text-base font-medium transition-all hover:bg-white/10 hover:border-brand-300/40">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-500 text-brand-900 text-xs font-bold">
-                  {i + 1}
-                </span>
-                {city}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-8 text-center text-white/70 text-sm sm:text-base leading-relaxed">
-            Envía tus stickers físicos a cualquier ciudad de la sabana de Bogotá. Tu perfil de emergencia
-            está disponible las 24 horas, los 7 días de la semana, estés donde estés.
-          </p>
-        </div>
-      </section>
+      {/* LLAMADA FINAL + COBERTURA */}
+      <section id="cobertura" className="relative isolate overflow-hidden bg-brand-900 py-14 text-white sm:py-20">
+        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-500/30 blur-3xl animate-float" aria-hidden="true" />
+        <div className="bg-grid pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" />
+        <div className="container-page relative text-center">
+          <Reveal>
+            <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-brand-300 ring-1 ring-white/20">
+              <QrCode className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <h2 className="mx-auto mb-3 max-w-2xl text-3xl font-bold leading-tight [text-wrap:balance] sm:text-4xl">
+              Identifica lo que más importa
+            </h2>
+            <p className="mx-auto mb-7 max-w-xl leading-relaxed text-white/80">
+              Crea tu perfil y mantén tu información importante accesible con un código QR.
+            </p>
+            <Link
+              to={primaryHref}
+              className="group inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-white px-8 text-sm font-semibold text-brand-600 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
+            >
+              {primaryLabel}
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+            </Link>
+          </Reveal>
 
-      {/* NICHOS SEO */}
-      <section id="nichos" className="section section-alt scroll-mt-20">
-        <div className="container-page">
-          <SectionHeading
-            eyebrow="Para quién es Tu QR te Cuida"
-            title="Un perfil para cada estilo de vida"
-            subtitle="Desde motociclistas hasta viajeros y mascotas, todos necesitan un QR de emergencia."
-          />
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mt-8">
-            {[
-              { icon: Bike, t: 'Motociclistas', d: 'Sticker en el casco o moto' },
-              { icon: PawPrint, t: 'Mascotas', d: 'Perfil veterinario y dueño' },
-              { icon: Backpack, t: 'Viajeros', d: 'Información en ruta' },
-              { icon: Users, t: 'Ciclistas', d: 'Sticker en la bici y casco' },
-              { icon: Mountain, t: 'Deportistas', d: 'Datos médicos al alcance' },
-              { icon: Baby, t: 'Niños', d: 'Contacto de los padres' },
-              { icon: HeartPulse, t: 'Adultos mayores', d: 'Alergias y medicamentos' },
-            ].map(({ icon: Icon, t, d }, i) => (
-              <Reveal key={t} delay={i * 0.06} className="h-full">
-                <div className="group h-full rounded-xl border border-border bg-white p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-brand-500/40 hover:shadow-soft">
-                  <div className="mb-3 flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-brand-500/10 text-brand-500 transition-all duration-300 group-hover:scale-110 group-hover:bg-brand-500 group-hover:text-white mx-auto">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
-                  </div>
-                  <h3 className="mb-1 text-sm font-bold text-neutral-900 sm:text-base">{t}</h3>
-                  <p className="text-xs leading-relaxed text-text-secondary">{d}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
+          <Reveal delay={0.1} className="mt-10">
+            <p className="mb-3 flex items-center justify-center gap-2 text-sm font-medium text-white/80">
+              <MapPin className="h-4 w-4 text-brand-300" aria-hidden="true" />
+              Disponible en todo Colombia, con envíos a cualquier ciudad
+            </p>
+            <p className="mb-3 text-xs text-white/60">Algunas de nuestras ciudades principales</p>
+            <ul className="mx-auto flex max-w-xl flex-wrap justify-center gap-2">
+              {cities.map((city) => (
+                <li key={city} className="rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-white/85 sm:text-sm">
+                  {city}
+                </li>
+              ))}
+              <li className="rounded-full border border-brand-300/40 bg-brand-500/30 px-3.5 py-1.5 text-xs font-semibold text-white sm:text-sm">
+                y todo el país
+              </li>
+            </ul>
+          </Reveal>
         </div>
       </section>
     </div>

@@ -19,37 +19,37 @@ const quickLinks = [
 const loggedOutFaqs = [
   {
     q: '¿Necesito crear cuenta para usar el QR?',
-    a: 'No. Quien escanea tu QR no necesita cuenta ni aplicación. Solo tú necesitas una cuenta para administrar tu perfil, tus contactos y tu privacidad.',
+    a: 'No. Quien escanea tu QR no necesita cuenta ni app. Solo tú necesitas una cuenta para administrar tu perfil, tus contactos y tu privacidad.',
   },
   {
     q: '¿El QR digital tiene costo?',
-    a: 'No. El QR digital es gratuito una vez que creas tu cuenta. Los stickers físicos tienen un costo único según el paquete que elijas; el valor se confirma antes de pagar.',
+    a: 'No. El QR digital es gratis al crear tu cuenta. Solo pagas los stickers físicos, una sola vez y según el paquete que elijas. El valor se confirma antes de pagar.',
   },
 ];
 
 const loggedInNoQrFaqs = [
   {
     q: '¿Cómo obtengo mi primer QR?',
-    a: 'Entra a la página de productos, elige el diseño de tus stickers y confirma el pago. Al aprobarse el pago se genera tu identificador QR permanente y se vincula a tu cuenta.',
+    a: 'Entra a Productos, elige el diseño de tus stickers y paga. Cuando el pago se aprueba, tu QR permanente queda activo en tu cuenta.',
   },
   {
     q: '¿El QR tiene costo?',
-    a: 'Tu QR digital es gratuito. Solo pagas si quieres los stickers físicos, según el paquete que elijas (pago único, sin suscripción).',
+    a: 'Tu QR digital es gratis. Solo pagas los stickers físicos, según el paquete que elijas. Es un pago único, sin suscripción.',
   },
 ];
 
 const loggedInHasQrFaqs = [
   {
     q: '¿Puedo comprar más stickers con mi mismo QR?',
-    a: 'Sí. Cada compra adicional reutiliza tu identificador QR actual; no se genera uno nuevo. Solo elige un nuevo diseño para los stickers.',
+    a: 'Sí. Los stickers adicionales usan tu mismo QR; no se genera uno nuevo. Solo eliges el diseño.',
   },
   {
     q: '¿Puedo cambiar el diseño sin cambiar mi QR?',
-    a: 'Sí. El diseño del sticker es solo una preferencia visual; tu identificador y enlace permanente /e/:identifier nunca cambian.',
+    a: 'Sí. El diseño es solo la parte visual del sticker. Tu QR y tu enlace permanente nunca cambian.',
   },
   {
     q: '¿Qué hago si pierdo un sticker?',
-    a: 'Desactiva el identificador perdido desde tu cuenta para que deje de mostrar tu información, y pide uno nuevo. Tu perfil sigue vinculado a tu cuenta.',
+    a: 'Desactívalo desde tu cuenta para que deje de mostrar tu información y pide uno nuevo. Tu perfil se mantiene.',
   },
 ];
 
@@ -109,13 +109,13 @@ export const FAQ = () => {
     <main className="min-h-screen">
       <Seo
         title="Preguntas frecuentes"
-        description="Respuestas claras sobre el QR de emergencia, tu privacidad, los stickers y los pagos."
+        description="Respuestas claras sobre tu código QR, tu privacidad, los stickers y los pagos."
         jsonLd={faqJsonLd}
       />
       <PageHeader
         eyebrow="Preguntas frecuentes"
         title="Todo lo que necesitas saber"
-        subtitle="Así funciona Tu QR te Cuida, cómo protegemos tu privacidad y qué productos ofrecemos, explicado sin tecnicismos."
+        subtitle="Respuestas cortas sobre tu QR, tu privacidad, los stickers y los pagos."
       />
       <section className="pb-16 sm:pb-20">
         <div className="container-page">
@@ -171,7 +171,7 @@ export const FAQ = () => {
                     <Mail className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <h2 className="mb-2 text-lg font-bold">¿No encuentras tu respuesta?</h2>
-                  <p className="mb-5 text-sm leading-relaxed text-white/80">Escríbenos tu duda y te respondemos al correo que nos dejes.</p>
+                  <p className="mb-5 text-sm leading-relaxed text-white/80">Escríbenos y te respondemos por correo.</p>
                   <Link to={routes.contact} className="btn min-h-[48px] w-full bg-white px-5 text-sm text-brand-500 hover:bg-brand-50 sm:w-auto">
                     Contáctanos <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>

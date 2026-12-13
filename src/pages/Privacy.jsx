@@ -10,9 +10,9 @@ import Seo from '../components/Seo';
 import { Reveal, PageHeader } from '../components/Section';
 
 const principles = [
-  { icon: SlidersHorizontal, t: 'Tú decides', d: 'Cada dato es público o privado, campo por campo, desde tu centro de privacidad.' },
-  { icon: QrCode, t: 'El QR no guarda datos', d: 'Solo contiene un código aleatorio, nunca datos personales ni médicos.' },
-  { icon: Lock, t: 'Control total', d: 'Edita, oculta o elimina tu información cuando quieras.' },
+  { icon: SlidersHorizontal, t: 'Tú decides', d: 'Cada dato es público o privado, uno por uno.' },
+  { icon: QrCode, t: 'El QR no guarda datos', d: 'Solo contiene un código aleatorio.' },
+  { icon: Lock, t: 'Control total', d: 'Edita, oculta o elimina cuando quieras.' },
 ];
 
 const sections = [
@@ -38,8 +38,8 @@ const sections = [
     icon: EyeOff,
     title: 'Quién puede ver tu información',
     items: [
-      'Quien escanea tu QR activo ve únicamente los campos que marcaste como públicos, sin crear cuenta.',
-      'Los datos privados nunca viajan en el QR ni en la dirección pública.',
+      'Quien escanea tu QR activo ve solo los campos que marcaste como públicos, sin crear cuenta.',
+      'Los datos privados no viajan en el QR ni en el enlace público.',
       'Cambias la visibilidad de cada campo desde tu cuenta, cuando quieras.',
     ],
   },
@@ -48,8 +48,8 @@ const sections = [
     title: 'Corregir o eliminar tus datos',
     items: [
       'Puedes editar tu perfil en cualquier momento desde tu cuenta.',
-      'Puedes solicitar la eliminación de tus datos desde los controles de privacidad.',
-      'Desactivar tu QR no borra tu cuenta, y puedes volver a activarlo.',
+      'Puedes pedir la eliminación de tus datos desde los controles de privacidad.',
+      'Desactivar tu QR no borra tu cuenta y puedes volver a activarlo.',
       'Si pierdes un sticker, lo desactivas o lo reemplazas desde tu cuenta.',
     ],
   },
@@ -57,7 +57,7 @@ const sections = [
     icon: AlertTriangle,
     title: 'Lo que debes saber',
     items: [
-      'Es una herramienta de apoyo: no garantiza atención médica ni sustituye a los servicios oficiales de emergencia.',
+      'Es una herramienta de apoyo: no garantiza atención médica ni reemplaza a los servicios oficiales de emergencia.',
       'No podemos asegurar que alguien escanee tu código ni que la respuesta sea inmediata.',
       'Abrir el perfil requiere conexión a internet.',
     ],
@@ -103,7 +103,7 @@ export const Privacy = () => (
     <PageHeader
       eyebrow="Privacidad y seguridad"
       title="Tú decides qué compartes"
-      subtitle="Tu información está bajo tu control. Aquí te explicamos, sin tecnicismos, qué guardamos, quién puede verla y cómo gestionarla."
+      subtitle="Qué guardamos, quién puede verlo y cómo lo controlas. Explicado sin tecnicismos."
     />
 
     <section className="pb-16 sm:pb-20">
@@ -162,11 +162,11 @@ export const Privacy = () => (
         <Reveal className="mt-8 md:mt-12">
           <div className="flex flex-col items-start justify-between gap-5 rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-500 p-6 text-white shadow-glow sm:flex-row sm:items-center sm:p-8">
             <div>
-              <h2 className="mb-1 text-xl font-bold">¿Tienes dudas sobre tus datos?</h2>
-              <p className="text-sm text-white/80">Escríbenos y te ayudamos a resolverlas.</p>
+              <h2 className="mb-1 text-xl font-bold">¿Dudas sobre tus datos?</h2>
+              <p className="text-sm text-white/80">Escríbenos y te ayudamos.</p>
             </div>
             <Link to={routes.contact} className="btn min-h-[48px] w-full flex-shrink-0 bg-white px-5 text-sm text-brand-500 hover:bg-brand-50 sm:w-auto">
-              Contactar con soporte <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Escribir a soporte <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </Reveal>

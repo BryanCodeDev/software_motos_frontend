@@ -227,7 +227,7 @@ export const PhonePreview = () => {
         Cada escaneo queda registrado
       </FloatChip>
       <FloatChip icon={Phone} reduce={reduce} delay={1.3} className="-right-4 bottom-24 lg:-right-8">
-        Llamada con un toque
+        Llama con un toque
       </FloatChip>
       <div className={reduce ? '' : 'animate-float'}>
         <div className="relative rounded-[2rem] border border-white/40 bg-neutral-50 p-4 shadow-glow ring-1 ring-black/5 sm:p-5">
@@ -290,6 +290,7 @@ const HeadlineLine = ({ children, delay, className = '', reduce }) => (
 /** Pastilla con punto "en vivo" y texto que rota entre los públicos del servicio. */
 const AUDIENCES = [
   { icon: Bike, text: 'Para tu moto' },
+  { icon: Bike, text: 'Para tu bici' },
   { icon: Users, text: 'Para tu familia' },
   { icon: PawPrint, text: 'Para tu mascota' },
 ];
@@ -309,7 +310,7 @@ const AudiencePill = ({ reduce }) => {
         <span className="absolute inline-flex h-full w-full rounded-full bg-brand-400 animate-pulse-ring" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-400" />
       </span>
-      <span className="relative inline-flex h-5 min-w-[9.5rem] items-center overflow-hidden">
+      <span className="relative inline-flex h-5 min-w-[9.75rem] items-center overflow-hidden">
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={text}
@@ -348,9 +349,9 @@ const FloatChip = ({ icon: Icon, children, className, delay = 0, reduce }) => (
 );
 
 const HERO_POINTS = [
-  { icon: Smartphone, text: 'Sin apps ni registro para escanear' },
-  { icon: QrCode, text: 'QR permanente, uno por perfil' },
-  { icon: Package, text: 'Stickers con seguimiento de envío' },
+  { icon: Smartphone, text: 'Se escanea sin apps ni cuenta' },
+  { icon: QrCode, text: 'Un QR permanente por perfil' },
+  { icon: Package, text: 'Seguimiento de tu envío' },
 ];
 
 /**
@@ -371,6 +372,13 @@ export const HeroSection = () => {
     animate: { opacity: 1, y: 0 },
     transition: { duration: 0.6, delay, ease: EASE },
   });
+
+  const goHow = (e) => {
+    const el = document.getElementById('como-funciona');
+    if (!el) return;
+    e.preventDefault();
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  };
 
   const scrollNext = () => {
     const h = sectionRef.current?.offsetHeight ?? window.innerHeight;
@@ -421,10 +429,10 @@ export const HeroSection = () => {
 
           <h1 className="mb-4 text-3xl font-extrabold leading-[1.1] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] [text-wrap:balance] sm:mb-6 sm:text-5xl sm:leading-[1.08] xl:text-6xl">
             <HeadlineLine delay={0.1} reduce={reduce} className="text-brand-400">
-              Tu QR de emergencia
+              Tu información, más cerca
             </HeadlineLine>
             <HeadlineLine delay={0.25} reduce={reduce}>
-              habla por ti si no puedes.
+              cuando más importa.
             </HeadlineLine>
           </h1>
 
@@ -432,8 +440,8 @@ export const HeroSection = () => {
             {...fade(0.45)}
             className="mb-6 max-w-lg text-sm leading-relaxed text-white/90 [text-shadow:0_1px_12px_rgba(0,0,0,0.6)] sm:mb-8 sm:text-base lg:text-lg"
           >
-            Quien te auxilie escanea tu sticker con el celular y ve tus contactos y los datos que
-            autorizaste.
+            Identifica personas y mascotas con stickers QR. Quien los escanee verá tus contactos de
+            emergencia y la información que autorizaste.
           </motion.p>
 
           <motion.div {...fade(0.6)} className="flex gap-2.5 sm:gap-3">
@@ -441,13 +449,14 @@ export const HeroSection = () => {
               {primaryLabel}
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
             </Link>
-            <Link
-              to={routes.products}
+            <a
+              href="#como-funciona"
+              onClick={goHow}
               className="btn flex-1 whitespace-nowrap border border-white/50 bg-white/10 px-4 py-3 text-sm text-white backdrop-blur-sm hover:bg-white hover:text-neutral-900 active:scale-[0.98] sm:flex-none sm:px-6 lg:text-base"
             >
-              <span className="sm:hidden">Planes</span>
-              <span className="hidden sm:inline">Ver planes y precios</span>
-            </Link>
+              <span className="sm:hidden">Cómo funciona</span>
+              <span className="hidden sm:inline">Conocer cómo funciona</span>
+            </a>
           </motion.div>
 
           {/* En móvil se oculta para dejar libre el casco de la foto */}

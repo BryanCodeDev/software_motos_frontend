@@ -96,10 +96,10 @@ export const Footer = () => {
             </span>
             <div>
               <h2 className="mb-1 text-lg font-bold leading-snug sm:text-xl">
-                {!loading && isAuthenticated ? 'Tu información, siempre a la mano' : 'Si no puedes hablar, tu información habla por ti'}
+                {!loading && isAuthenticated ? 'Tu información, siempre a la mano' : 'Identifica lo que más importa'}
               </h2>
               <p className="text-sm leading-relaxed text-white/75">
-                {!loading && isAuthenticated ? 'Gestiona tu perfil, tu QR y tus pedidos.' : 'Crea tu perfil y llévalo en un sticker.'}
+                {!loading && isAuthenticated ? 'Gestiona tu perfil, tu QR y tus pedidos.' : 'Crea tu perfil y llévalo en un sticker QR.'}
               </p>
             </div>
           </div>
@@ -107,7 +107,7 @@ export const Footer = () => {
             to={!loading && isAuthenticated ? routes.dashboard : routes.register}
             className="relative mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-semibold text-brand-600 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:mt-0 md:w-auto md:flex-none"
           >
-            {!loading && isAuthenticated ? 'Ir a mi panel' : 'Crear cuenta gratis'}
+            {!loading && isAuthenticated ? 'Ir a mi panel' : 'Crear mi perfil'}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </motion.div>
@@ -122,7 +122,7 @@ export const Footer = () => {
               <span className="text-lg">Tu QR te Cuida</span>
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
-              Perfil de emergencia con código QR para motociclistas, familias y mascotas.
+              Identificación digital con código QR para personas y mascotas.
             </p>
             {WHATSAPP_URL && (
               <a
@@ -170,7 +170,7 @@ export const Footer = () => {
                 MasterCode Company
               </a>
             </p>
-            <p className="max-w-md leading-relaxed">Herramienta de apoyo: no sustituye a los servicios oficiales de emergencia.</p>
+            <p className="max-w-md leading-relaxed">Herramienta de apoyo: no reemplaza a los servicios oficiales de emergencia.</p>
           </div>
 
           <button

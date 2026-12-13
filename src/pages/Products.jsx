@@ -37,13 +37,13 @@ const INCLUDES = [
   '1 perfil digital independiente',
   '1 código QR permanente y único',
   '2 stickers físicos con el mismo QR',
-  'Página pública con tu información de emergencia',
+  'Página pública con la información que autorices',
 ];
 
 const STEPS = [
   'Elige tu diseño',
   'Paga una sola vez',
-  'Se activa tu QR',
+  'Tu QR se activa',
   'Recibe y pega tus stickers',
 ];
 
@@ -113,7 +113,7 @@ export const Products = () => {
     <div className="min-h-screen">
       <Seo
         title="Stickers QR personalizados"
-        description="Compra stickers físicos con tu código QR de emergencia en Bogotá, Facatativá, Bojacá, Mosquera, Madrid y Funza. Pack de 2 stickers con diseño a tu elección. Pago único, sin suscripción. Ideal para motociclistas, ciclistas, viajeros y mascotas."
+        description="Compra stickers físicos con tu código QR de emergencia con envíos a todo Colombia, incluidas Bogotá, Facatativá, Bojacá, Mosquera, Madrid y Funza. Pack de 2 stickers con diseño a tu elección. Pago único, sin suscripción. Ideal para motociclistas, ciclistas, viajeros y mascotas."
         url="/productos"
         breadcrumbs={[
           { name: 'Inicio', url: '/' },
@@ -124,8 +124,8 @@ export const Products = () => {
         imageAlt="Stickers QR personalizados de Tu QR te Cuida"
       />
       <PageHeader
-        title="Stickers QR de emergencia"
-        subtitle="Lleva tu QR siempre a la vista."
+        title="Stickers QR personalizados"
+        subtitle="Elige tu diseño y lleva tu QR siempre a la vista."
         align="center"
       />
 
@@ -180,13 +180,13 @@ export const Products = () => {
                   </p>
 
                   <Link to={isAuthenticated ? dashboardRoute : registerRoute} className="btn-primary mt-4 min-h-[52px] w-full px-5 text-sm">
-                    {isAuthenticated ? 'Ir a mi panel' : 'Crear cuenta para pedir'}
+                    {isAuthenticated ? 'Ir a mi panel' : 'Crear mi perfil y pedir'}
                     <ArrowRight size={16} aria-hidden="true" />
                   </Link>
 
                   <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-text-secondary">
                     <Truck size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-                    El envío a domicilio se confirma antes de pagar.
+                    Confirmas el envío a domicilio antes de pagar.
                   </p>
                 </Card>
               </Reveal>
@@ -301,7 +301,7 @@ export const Products = () => {
                   Todos los planes
                 </h2>
                 <p className="mt-1.5 text-sm text-text-secondary">
-                  Cada perfil comprado incluye su propio código QR permanente y 2 stickers físicos.
+                  Cada perfil incluye su propio QR permanente y 2 stickers físicos.
                 </p>
               </div>
 
