@@ -236,7 +236,7 @@ const Seo = ({
       {!noindex && <link rel="canonical" href={canonical} />}
       {!noindex && <link rel="alternate" hreflang="es-CO" href={canonical} />}
       {!noindex && <link rel="alternate" hreflang="x-default" href={canonical} />}
-      <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+      <link rel="icon" type="image/x-icon" href="/favicon.ico" />
       <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
       {graphs.map((graph, i) => (
