@@ -305,7 +305,7 @@ const AudiencePill = ({ reduce }) => {
   const { icon: Icon, text } = AUDIENCES[i];
 
   return (
-    <span className="mb-4 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 py-1.5 pl-3 pr-4 text-xs font-semibold text-white backdrop-blur-md sm:mb-6 sm:text-sm">
+    <span className="mb-4 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-black/50 py-1.5 pl-3 pr-4 text-xs font-semibold text-white backdrop-blur-md sm:mb-6 sm:text-sm">
       <span className="relative flex h-2 w-2" aria-hidden="true">
         <span className="absolute inline-flex h-full w-full rounded-full bg-brand-400 animate-pulse-ring" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-400" />
