@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   User, Users, ShieldCheck, QrCode, Package, ArrowRight, Check, ChevronRight, AlertTriangle, Lock,
@@ -7,7 +7,6 @@ import {
 import { routes } from '../../utils/routes';
 import { useAuth } from '../../contexts/useAuth';
 import { PageTitle } from '../../components/DashPage';
-import { useToast } from '../../components/useToast';
 import api from '../../api/client';
 
 const panel = 'rounded-2xl border border-border bg-white shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]';
@@ -39,36 +38,12 @@ const Skeleton = () => (
 
 export const DashboardIndex = () => {
   const { user } = useAuth();
-  const toast = useToast();
   const fullName = user?.name || user?.email?.split('@')[0];
   const firstName = fullName ? fullName.trim().split(' ')[0] : null;
 
   const [data, setData] = useState({ profile: null, contacts: [], visibleCount: 0, identifier: null });
-  const [qrImage, setQrImage] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const [stickerPrice, setStickerPrice] = useState(null);
-  const blobRef = useRef(null);
-
-  // Precio de activación del QR desde el catálogo del backend (única fuente de verdad).
-  useEffect(() => {
-    let mounted = true;
-    const loadStickerPrice = async () => {
-      try {
-        const { data } = await api.get('/products');
-        const list = data.products || data || [];
-        const sticker = list.find((p) => p.slug === 'sticker-qr-personalizado');
-        if (mounted && sticker) setStickerPrice(new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(sticker.price));
-      } catch {
-        // Sin precio de catálogo.
-      }
-    };
-    loadStickerPrice();
-    return () => { mounted = false; };
-  }, []);
-
-  useEffect(() => () => { if (blobRef.current) URL.revokeObjectURL(blobRef.current); }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -105,20 +80,6 @@ export const DashboardIndex = () => {
       }
       setData(next);
 
-      if (blobRef.current) {
-        URL.revokeObjectURL(blobRef.current);
-        blobRef.current = null;
-      }
-      setQrImage('');
-      if (next.identifier) {
-        try {
-          const qr = await api.get('/identifiers/my/qr', { responseType: 'blob' });
-          blobRef.current = URL.createObjectURL(qr.data);
-          setQrImage(blobRef.current);
-        } catch {
-          /* la tarjeta funciona sin imagen */
-        }
-      }
     } catch {
       setError('No se pudo cargar tu panel');
     } finally {
@@ -146,7 +107,7 @@ export const DashboardIndex = () => {
       icon: User,
       done: profileDone,
       desc: !profileDone
-        ? 'Tu nombre y datos médicos'
+        ? 'Tu nombre y datos importantes'
         : missing.length > 0 ? `Te falta: ${missing.join(' y ')}` : 'Datos esenciales completos',
     },
     {
@@ -182,30 +143,6 @@ export const DashboardIndex = () => {
   const doneCount = steps.filter((s) => s.done).length;
   const pct = Math.round((doneCount / steps.length) * 100);
   const next = steps.find((s) => !s.done) || null;
-
-  const qrUrl = identifier ? `${window.location.origin}/e/${encodeURIComponent(identifier.value)}` : '';
-  const shareHref = `https://wa.me/?text=${encodeURIComponent(`Mi perfil de emergencia: ${qrUrl}`)}`;
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(qrUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      toast.success('Enlace copiado');
-    } catch {
-      toast.error('No se pudo copiar el enlace');
-    }
-  };
-
-  const downloadQr = () => {
-    if (!qrImage) return;
-    const a = document.createElement('a');
-    a.href = qrImage;
-    a.download = `qr-emergencia-${identifier.value}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  };
 
   if (loading && !profile && contacts.length === 0 && !identifier) return <Skeleton />;
 
@@ -299,7 +236,7 @@ export const DashboardIndex = () => {
               </span>
               <h2 className="text-base font-semibold text-neutral-900">Tu QR aún no está activo</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
-                Se activa al comprar tu paquete de stickers. Sin suscripción.
+                Se activa al comprar tus stickers. Pago único, sin suscripción.
               </p>
               <Link to={routes.dashboardQr} className="btn-primary mt-5 w-full px-5 py-2.5 text-sm">
                 Activar mi QR <ArrowRight size={16} aria-hidden="true" />

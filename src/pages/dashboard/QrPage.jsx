@@ -373,7 +373,7 @@ export const QrPage = () => {
             </>
           }
         >
-          Tu pago fue aprobado. Tu QR se está activando automáticamente. Si no aparece en unos momentos, intenta de nuevo.
+          Tu pago fue aprobado y tu QR se está activando. Si en unos minutos no aparece, intenta de nuevo.
         </StateCard>
       )}
 
@@ -394,13 +394,11 @@ export const QrPage = () => {
             <div className="space-y-3 border-t border-brand-50/40 p-5 sm:p-6">
               <h2 className="text-lg font-bold text-neutral-900">Tu QR se activa con el sticker físico</h2>
               <p className="text-sm text-text-secondary leading-relaxed">
-                Por seguridad y privacidad, no se muestra el código QR digital en esta pantalla. El acceso a tu
-                perfil de emergencia se hace únicamente escaneando el <strong>sticker físico</strong> que recibes al
-                completar tu compra.
+                Por tu privacidad, aquí no mostramos el QR digital. Se escanea desde el <strong>sticker físico</strong> que recibes con tu compra.
               </p>
               <Link
                 to={routes.dashboardOrders}
-                className="w-full btn-primary mt-4"
+                className="btn-primary mt-4 w-full px-5 py-2.5 text-sm"
               >
                 <Package size={16} /> Pedir stickers físicos
               </Link>
@@ -419,7 +417,7 @@ export const QrPage = () => {
               </ul>
               <Link
                 to={routes.dashboardOrders}
-                className="mt-5 px-5 py-2.5 text-sm btn-primary"
+                className="btn-primary mt-5 px-5 py-2.5 text-sm"
               >
                 <Package size={16} /> Pedir más stickers
               </Link>

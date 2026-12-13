@@ -431,7 +431,7 @@ export const OrdersPage = () => {
         ].map(({ id, label, icon: Icon }) => {
           const active = activeTab === id;
           return (
-            <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setActiveTab(id)} className={`flex flex-1 flex-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-ring ${active ? 'bg-brand-500 text-white' : 'text-text-secondary hover:bg-brand-50 hover:text-neutral-900'}`}>
+            <button key={id} type="button" role="tab" aria-selected={active} aria-label={label} title={label} onClick={() => setActiveTab(id)} className={`flex flex-1 flex-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-ring ${active ? 'bg-brand-500 text-white' : 'text-text-secondary hover:bg-brand-50 hover:text-neutral-900'}`}>
               <Icon size={15} aria-hidden="true" />
               <span className="hidden sm:inline">{label}</span>
             </button>
@@ -488,14 +488,7 @@ export const OrdersPage = () => {
           </div>
         ) : activeTab === 'paquetes' ? (
           <div className="space-y-5">
-            {packagesError && (
-              <div className={`${panel} p-6 lg:p-8`}>
-                <EmptyState icon={AlertTriangle} title="No se pudieron cargar los paquetes" text={packagesError}>
-                  <button type="button" onClick={loadPackages} className="btn-outline px-4 py-2 text-sm"><RefreshCw size={16} aria-hidden="true" /> Reintentar</button>
-                </EmptyState>
-              </div>
-            )}
-            <p className="text-sm text-text-secondary">Cada perfil incluido recibe su propio código QR permanente y 2 stickers físicos. El precio es fijado por el sistema.</p>
+            <p className="text-sm text-text-secondary">Cada perfil incluido recibe su propio código QR y 2 stickers físicos.</p>
             <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {packages.length === 0 && <div className="col-span-full text-center py-10 text-text-secondary">No hay paquetes disponibles en este momento.</div>}
               {packages.map((pkg) => {
@@ -532,16 +525,9 @@ export const OrdersPage = () => {
           </div>
         ) : (
           <div className="space-y-5">
-            {productsError && (
-              <div className={`${panel} p-6 lg:p-8`}>
-                <EmptyState icon={AlertTriangle} title="No se pudieron cargar los productos" text={productsError}>
-                  <button type="button" onClick={loadProducts} className="btn-outline px-4 py-2 text-sm"><RefreshCw size={16} aria-hidden="true" /> Reintentar</button>
-                </EmptyState>
-              </div>
-            )}
             <section className={`${panel} p-6 lg:p-8`}>
               <h2 className="text-base font-semibold text-neutral-900 mb-4">Stickers adicionales</h2>
-              <p className="mb-4 text-sm text-text-secondary">Compra stickers físicos extra para un perfil que ya tienes. Reutilizan el QR permanente del perfil y no generan uno nuevo.</p>
+              <p className="mb-4 text-sm text-text-secondary">Stickers extra para un perfil que ya tienes. Usan el mismo QR del perfil.</p>
               {products.length > 0 ? (
                 <>
                   <div className="flex items-baseline gap-2 mb-6">
@@ -557,17 +543,17 @@ export const OrdersPage = () => {
 
             <section className={`${panel} p-6 lg:p-8`}>
               <h2 className="text-base font-semibold text-neutral-900 mb-4">Perfiles adicionales</h2>
-              <p className="mb-4 text-sm text-text-secondary">Agrega una persona o mascota extra a tu cuenta. Cada perfil adicional recibe su propio flujo de compra y su QR permanente.</p>
+              <p className="mb-4 text-sm text-text-secondary">Agrega otra persona o mascota a tu cuenta. Cada perfil tiene su propio QR.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <article className="rounded-xl border border-border bg-white p-5">
                   <h3 className="font-semibold text-neutral-900 mb-2">Persona adicional</h3>
-                  <p className="text-sm text-text-secondary mb-4">Utiliza el flujo de compra correspondiente a personas.</p>
-                  <Link to={routes.dashboardMiPerfil} className="btn-outline inline-flex items-center gap-2 text-sm font-semibold"><Users size={15} aria-hidden="true" /> Gestionar mis perfiles</Link>
+                  <p className="text-sm text-text-secondary mb-4">Para un familiar o alguien a tu cargo.</p>
+                  <Link to={routes.dashboardMiPerfil} className="btn-outline inline-flex items-center gap-2 text-sm font-semibold"><Users size={15} aria-hidden="true" /> Agregar persona</Link>
                 </article>
                 <article className="rounded-xl border border-border bg-white p-5">
                   <h3 className="font-semibold text-neutral-900 mb-2">Mascota adicional</h3>
-                  <p className="text-sm text-text-secondary mb-4">Utiliza el flujo de compra correspondiente a mascotas.</p>
-                  <Link to={routes.dashboardMiPerfil} className="btn-outline inline-flex items-center gap-2 text-sm font-semibold"><Dog size={15} aria-hidden="true" /> Gestionar mis perfiles</Link>
+                  <p className="text-sm text-text-secondary mb-4">Para tu perro, gato u otro animal.</p>
+                  <Link to={routes.dashboardMiPerfil} className="btn-outline inline-flex items-center gap-2 text-sm font-semibold"><Dog size={15} aria-hidden="true" /> Agregar mascota</Link>
                 </article>
               </div>
             </section>
@@ -591,44 +577,44 @@ export const OrdersPage = () => {
         )}
         {step === 'shipping' && (
           <div className="space-y-5">
-            <p className="text-sm text-text-secondary">Indica dónde quieres recibir tus stickers. Los datos se usan solo para el envío físico.</p>
+            <p className="text-sm text-text-secondary">¿Dónde quieres recibir tus stickers? Usamos estos datos solo para el envío.</p>
             {buyError && <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{buyError}</div>}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="col-span-full sm:col-span-2">
-                <label className="block text-xs font-semibold text-text-secondary mb-1">Nombre completo</label>
-                <input type="text" value={shippingAddress.fullName} onChange={(e) => setShippingAddress({ ...shippingAddress, fullName: e.target.value })} className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" placeholder="Juan Pérez" />
+                <label htmlFor="ship_fullName" className="mb-1.5 block text-sm font-medium text-neutral-900/80">Nombre completo</label>
+                <input id="ship_fullName" type="text" value={shippingAddress.fullName} onChange={(e) => setShippingAddress({ ...shippingAddress, fullName: e.target.value })} className="input h-11" placeholder="Juan Pérez" />
                 {shippingErrors.fullName && <p className="mt-0.5 text-xs text-rose-600">{shippingErrors.fullName}</p>}
               </div>
               <div className="col-span-full sm:col-span-1">
-                <label className="block text-xs font-semibold text-text-secondary mb-1">Teléfono</label>
-                <input type="tel" value={shippingAddress.phone} onChange={(e) => setShippingAddress({ ...shippingAddress, phone: e.target.value })} className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" placeholder="3001234567" />
+                <label htmlFor="ship_phone" className="mb-1.5 block text-sm font-medium text-neutral-900/80">Teléfono</label>
+                <input id="ship_phone" type="tel" value={shippingAddress.phone} onChange={(e) => setShippingAddress({ ...shippingAddress, phone: e.target.value })} className="input h-11" placeholder="3001234567" />
                 {shippingErrors.phone && <p className="mt-0.5 text-xs text-rose-600">{shippingErrors.phone}</p>}
               </div>
               <div className="col-span-full">
-                <label className="block text-xs font-semibold text-text-secondary mb-1">Dirección</label>
-                <input type="text" value={shippingAddress.address} onChange={(e) => setShippingAddress({ ...shippingAddress, address: e.target.value })} className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" placeholder="Calle 10 # 20-30" />
+                <label htmlFor="ship_address" className="mb-1.5 block text-sm font-medium text-neutral-900/80">Dirección</label>
+                <input id="ship_address" type="text" value={shippingAddress.address} onChange={(e) => setShippingAddress({ ...shippingAddress, address: e.target.value })} className="input h-11" placeholder="Calle 10 # 20-30" />
                 {shippingErrors.address && <p className="mt-0.5 text-xs text-rose-600">{shippingErrors.address}</p>}
               </div>
               <div className="col-span-full sm:col-span-1">
-                <label className="block text-xs font-semibold text-text-secondary mb-1">Ciudad</label>
-                <input type="text" value={shippingAddress.city} onChange={(e) => setShippingAddress({ ...shippingAddress, city: e.target.value })} className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" placeholder="Bogotá" />
+                <label htmlFor="ship_city" className="mb-1.5 block text-sm font-medium text-neutral-900/80">Ciudad</label>
+                <input id="ship_city" type="text" value={shippingAddress.city} onChange={(e) => setShippingAddress({ ...shippingAddress, city: e.target.value })} className="input h-11" placeholder="Bogotá" />
                 {shippingErrors.city && <p className="mt-0.5 text-xs text-rose-600">{shippingErrors.city}</p>}
               </div>
               <div className="col-span-full sm:col-span-1">
-                <label className="block text-xs font-semibold text-text-secondary mb-1">Departamento</label>
-                <input type="text" value={shippingAddress.department} onChange={(e) => setShippingAddress({ ...shippingAddress, department: e.target.value })} className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" placeholder="Cundinamarca" />
+                <label htmlFor="ship_department" className="mb-1.5 block text-sm font-medium text-neutral-900/80">Departamento</label>
+                <input id="ship_department" type="text" value={shippingAddress.department} onChange={(e) => setShippingAddress({ ...shippingAddress, department: e.target.value })} className="input h-11" placeholder="Cundinamarca" />
                 {shippingErrors.department && <p className="mt-0.5 text-xs text-rose-600">{shippingErrors.department}</p>}
               </div>
               <div className="col-span-full sm:col-span-1">
-                <label className="block text-xs font-semibold text-text-secondary mb-1">Código postal</label>
-                <input type="text" value={shippingAddress.postalCode} onChange={(e) => setShippingAddress({ ...shippingAddress, postalCode: e.target.value })} className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" placeholder="110111" />
+                <label htmlFor="ship_postalCode" className="mb-1.5 block text-sm font-medium text-neutral-900/80">Código postal</label>
+                <input id="ship_postalCode" type="text" value={shippingAddress.postalCode} onChange={(e) => setShippingAddress({ ...shippingAddress, postalCode: e.target.value })} className="input h-11" placeholder="110111" />
               </div>
               <div className="col-span-full">
-                <label className="block text-xs font-semibold text-text-secondary mb-1">Notas de entrega</label>
-                <textarea value={shippingAddress.notes} onChange={(e) => setShippingAddress({ ...shippingAddress, notes: e.target.value })} rows={2} className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" placeholder="Entrega en recepción" />
+                <label htmlFor="ship_notes" className="mb-1.5 block text-sm font-medium text-neutral-900/80">Notas de entrega</label>
+                <textarea id="ship_notes" value={shippingAddress.notes} onChange={(e) => setShippingAddress({ ...shippingAddress, notes: e.target.value })} rows={2} className="input" placeholder="Entrega en recepción" />
               </div>
             </div>
-            <div className="flex justify-between">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
               <button type="button" onClick={() => { setBuyError(null); setStep('select'); }} disabled={buyLoading} className="btn-outline px-6 py-2.5 text-sm"><ArrowRight size={16} className="rotate-180" aria-hidden="true" /> Elegir otro diseño</button>
               <button type="button" onClick={createOrder} disabled={buyLoading} className="btn-primary px-6 py-2.5 text-sm">Revisar y pagar <ArrowRight size={16} aria-hidden="true" /></button>
             </div>
@@ -662,7 +648,7 @@ export const OrdersPage = () => {
           <div className="flex flex-col items-center justify-center py-10 text-center">
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-50/50 text-brand-500"><Truck size={24} aria-hidden="true" /></div>
             <h3 className="font-semibold text-neutral-900 mb-2">Pedido registrado - Pago pendiente</h3>
-            <p className="text-sm text-text-secondary mb-6">Tu pedido ha sido creado correctamente. Como el pago en línea no está disponible en este momento, el pago se procesará de forma manual (transferencia o efectivo). Te notificaremos por email cuando se confirme y tu QR se active.</p>
+            <p className="text-sm text-text-secondary mb-6">Tu pedido quedó registrado. Ahora mismo el pago en línea no está disponible, así que el pago se hace de forma manual (transferencia o efectivo). Escríbenos por WhatsApp para coordinarlo.</p>
             <div className="flex justify-end">
               <button type="button" onClick={closeBuy} className="btn-primary px-6 py-2.5 text-sm">Entendido <Check size={16} aria-hidden="true" /></button>
             </div>

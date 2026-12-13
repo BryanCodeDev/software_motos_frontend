@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import { useToast } from '../../components/useToast';
 import { PageTitle, PageLoader } from '../../components/DashPage';
-import { Box, Button, Input, Label } from '../../components/ui';
+import { Box, Button } from '../../components/ui';
 import { CreditCard, Truck, ShieldCheck, Package, Loader2 } from 'lucide-react';
 
 const panel = 'rounded-2xl border border-border bg-white shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]';
@@ -12,6 +12,8 @@ const PackagesPage = () => {
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
   const toast = useToast();
+  const toastRef = useRef(toast);
+  useEffect(() => { toastRef.current = toast; });
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -22,14 +24,14 @@ const PackagesPage = () => {
         const { data } = await api.get('/packages');
         if (mounted) setPackages(data.packages || []);
       } catch {
-        if (mounted) toast.error('No se pudieron cargar los paquetes');
+        if (mounted) toastRef.current.error('No se pudieron cargar los paquetes');
       } finally {
         if (mounted) setLoading(false);
       }
     };
     load();
     return () => { mounted = false; };
-  }, [toast]);
+  }, []);
 
   const formatMoney = (v) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(v);
 
@@ -37,9 +39,9 @@ const PackagesPage = () => {
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Paquetes disponibles" subtitle="Elige el plan que mejor se adapte a tu familia y mascotas" />
+      <PageTitle title="Paquetes" description="Elige el que mejor se adapte a ti, tu familia y tus mascotas." />
       <p className="text-sm text-text-secondary">
-        Cada perfil incluido recibe su propio código QR permanente y 2 stickers físicos. El precio es fijado por el sistema y no puede ser modificado desde el navegador.
+        Cada perfil incluido recibe su propio código QR y 2 stickers físicos.
       </p>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -91,8 +93,9 @@ const PackagesPage = () => {
               </div>
 
               <Button
-                asChild
-                className="w-full btn-primary"
+                type="button"
+                variant="primary"
+                className="mt-auto w-full"
                 onClick={() => navigate(`/panel/checkout?package=${pkg.id}&name=${encodeURIComponent(pkg.name)}&price=${pkg.price}`)}
               >
                 <CreditCard size={16} aria-hidden="true" /> Elegir este paquete
@@ -103,11 +106,11 @@ const PackagesPage = () => {
       </section>
 
       <Box title="¿Cómo funciona?" className="p-4">
-        <ol className="list-disc list-inside space-y-2 text-sm text-text-secondary">
+        <ol className="list-inside list-decimal space-y-2 text-sm text-text-secondary">
           <li>Selecciona un paquete y serás redirigido al pago.</li>
           <li>Durante el pago puedes asignar perfiles existentes o crear nuevos.</li>
-          <li>Al aprobarse el pago, cada perfil recibe su QR permanente y se inicia la producción de los stickers.</li>
-          <li>Puedes consultar el estado de tus pedidos en <Link to="/panel/pedidos">Mis pedidos</Link>.</li>
+          <li>Al aprobarse el pago, cada perfil activa su QR y empezamos a preparar tus stickers.</li>
+          <li>Puedes consultar el estado de tus pedidos en <Link to="/panel/pedidos" className="font-medium text-brand-500 hover:underline">Mis pedidos</Link>.</li>
         </ol>
       </Box>
     </div>

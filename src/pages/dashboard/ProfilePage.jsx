@@ -145,7 +145,7 @@ const ProfileCardMP = ({ profile: p, busy, onDelete, onEdit, onSetActive, profil
           <button type="button" onClick={() => onSetActive(p.id)} className="btn-outline flex-1 px-3 py-2 text-xs">{busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Users size={14} aria-hidden="true" />} Usar este perfil</button>
         ) : null}
         {isActive ? null : (profileActive ? (
-          <button type="button" onClick={() => onDelete(p)} disabled={busy} aria-label={`Eliminar a ${p.display_name || 'este perfil'}`} title="Eliminar" className="btn-outline h-8 w-8 flex-none !text-rose-700 hover:!bg-rose-50">{busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}</button>
+          <button type="button" onClick={() => onDelete(p)} disabled={busy} aria-label={`Quitar a ${p.display_name || 'este perfil'}`} title="Quitar" className="btn-outline h-10 w-10 flex-none !text-rose-700 hover:!bg-rose-50">{busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} aria-hidden="true" />}</button>
         ) : null)}
       </div>
     </li>
@@ -299,7 +299,7 @@ export const ProfilePage = () => {
     finally { setSaving(false); }
   };
 
-  /* ── Estado: Mis perfiles de emergencia ── */
+  /* ── Estado: Mis perfiles ── */
   const [profiles, setProfiles] = useState([]);
   const [mpLoading, setMpLoading] = useState(true);
   const [mpError, setMpError] = useState(null);
@@ -395,14 +395,14 @@ export const ProfilePage = () => {
       // El backend no expone DELETE para perfiles: la acción disponible es desactivar,
       // que quita el perfil de la vista operativa (equivalente a eliminar para el usuario).
       await api.patch(`/profiles/me/profiles/${p.id}/deactivate`);
-      toastRef.current.success('Perfil eliminado');
+      toastRef.current.success('Perfil quitado');
       await loadProfiles();
       resetActiveProfileIfNeeded();
       await refreshUser();
     } catch (err) {
       const status = err?.response?.status;
       const code = err?.response?.data?.code;
-      const msg = err?.response?.data?.error || 'No se pudo eliminar el perfil.';
+      const msg = err?.response?.data?.error || 'No se pudo quitar el perfil.';
       if (status === 409) {
         if (code === 'profile_is_main') {
           toastRef.current.error('No puedes desactivar tu perfil principal. Promueve otro perfil a principal primero.');
@@ -458,7 +458,7 @@ export const ProfilePage = () => {
 
   return (
     <div className="animate-fade-in space-y-5 lg:space-y-6">
-      <PageTitle title={firstName ? `Mi perfil, ${firstName}` : 'Mi perfil'} description="Tu cuenta de acceso y los perfiles de emergencia que administras, en un solo lugar." />
+      <PageTitle title={firstName ? `Mi perfil, ${firstName}` : 'Mi perfil'} description="Tu cuenta y los perfiles que administras, en un solo lugar." />
 
       {/* ===== SECCIÓN A: MI CUENTA ===== */}
       <section aria-label="Mi cuenta" className="space-y-5">
@@ -530,10 +530,10 @@ export const ProfilePage = () => {
       </section>
 
       {/* ===== SECCIÓN B: MIS PERFILES ===== */}
-      <section aria-label="Mis perfiles de emergencia" id="mis-perfiles" className="space-y-5">
+      <section aria-label="Mis perfiles" id="mis-perfiles" className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-neutral-900">Mis perfiles de emergencia</h2>
+            <h2 className="text-lg font-bold text-neutral-900">Mis perfiles</h2>
             <p className="text-sm text-text-secondary">{activeCount} de {profiles.length} activos · Cada perfil tiene su propio QR.</p>
           </div>
           <button type="button" onClick={() => setCreating(true)} className="btn-primary px-5 py-2.5 text-sm"><Plus size={16} aria-hidden="true" /> Agregar perfil</button>
@@ -542,7 +542,7 @@ export const ProfilePage = () => {
         {/* Selector de perfil activo para interactuar */}
         {profiles.length > 0 && (
           <div className={`${panel} p-4`}>
-            <p className="text-xs font-medium text-text-secondary mb-2">Perfil activo para interactuar</p>
+            <p className="text-xs font-medium text-text-secondary mb-2">Perfil seleccionado</p>
             <div className="flex gap-2 overflow-x-auto custom-scrollbar">
               {sorted.map((p) => {
                 const isActive = p.id === activeProfileId;
@@ -575,7 +575,7 @@ export const ProfilePage = () => {
           </div>
         ) : profiles.length === 0 ? (
           <div className={`${panel} p-6 lg:p-8`}>
-            <EmptyState icon={Users} title="Aún no tienes perfiles de emergencia" text="Crea uno para ti, un familiar o tu mascota. Cada perfil tendrá su propio QR permanente.">
+            <EmptyState icon={Users} title="Aún no tienes perfiles" text="Crea uno para ti, un familiar o tu mascota. Cada perfil tendrá su propio QR permanente.">
               <button type="button" onClick={() => setCreating(true)} className="btn-primary px-5 py-2.5 text-sm"><Plus size={16} aria-hidden="true" /> Agregar perfil</button>
             </EmptyState>
           </div>
@@ -611,11 +611,11 @@ export const ProfilePage = () => {
           </>
         )}
 
-        <Modal isOpen={!!toDelete} onClose={() => (busyId ? null : setToDelete(null))} title="Eliminar perfil">
-          <p className="mb-6 text-sm leading-relaxed text-text-secondary"><span className="font-semibold text-neutral-900">{toDelete?.display_name || 'Este perfil'}</span> se eliminará permanentemente, incluyendo su código QR asociado. Esta acción no se puede deshacer.</p>
+        <Modal isOpen={!!toDelete} onClose={() => (busyId ? null : setToDelete(null))} title="Quitar perfil">
+          <p className="mb-6 text-sm leading-relaxed text-text-secondary"><span className="font-semibold text-neutral-900">{toDelete?.display_name || 'Este perfil'}</span> dejará de mostrarse en tu panel y su QR dejará de mostrar información. Si lo necesitas después, escríbenos y lo revisamos.</p>
           <div className="flex justify-end gap-3">
             <Button variant="ghost" onClick={() => setToDelete(null)} disabled={!!busyId}>Cancelar</Button>
-            <Button variant="danger" onClick={() => deleteProfile(toDelete)} disabled={!!busyId}>{busyId && <Loader2 size={16} className="animate-spin" />}{busyId ? 'Eliminando…' : 'Eliminar'}</Button>
+            <Button variant="danger" onClick={() => deleteProfile(toDelete)} disabled={!!busyId}>{busyId && <Loader2 size={16} className="animate-spin" />}{busyId ? 'Quitando…' : 'Quitar perfil'}</Button>
           </div>
         </Modal>
 

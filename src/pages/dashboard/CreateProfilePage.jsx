@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/useAuth';
 import api from '../../api/client';
@@ -168,6 +168,14 @@ const CreateProfilePage = () => {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [form, setForm] = useState(() => buildInitial(user?.name));
+  const topRef = useRef(null);
+  const firstRender = useRef(true);
+
+  // Al cambiar de paso, vuelve al inicio del formulario (en móvil el paso nuevo quedaba fuera de vista).
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [step]);
 
   const isPet = type === 'pet';
   const isManaged = type === 'managed_person';
@@ -231,10 +239,10 @@ const CreateProfilePage = () => {
   };
 
   return (
-    <div className="animate-fade-in space-y-5 lg:space-y-6">
-      <PageTitle title="Agregar perfil" description="Cada perfil tiene su propio QR. Empieza por lo esencial: el resto lo puedes completar después." />
+    <div ref={topRef} className="animate-fade-in scroll-mt-4 space-y-5 lg:space-y-6">
+      <PageTitle title="Agregar perfil" description="Cada perfil tiene su propio QR. Empieza por lo esencial; lo demás lo completas después." />
 
-      <Link to={PROFILES_PATH} className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary hover:text-neutral-900">
+      <Link to={PROFILES_PATH} className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-text-secondary hover:text-neutral-900">
         <ArrowLeft size={16} aria-hidden="true" /> Mis perfiles
       </Link>
 
@@ -338,7 +346,7 @@ const CreateProfilePage = () => {
         <div className="space-y-5">
           <section className={`${panel} p-5 sm:p-6`} aria-labelledby="extras-title">
             <h2 id="extras-title" className="text-base font-semibold text-neutral-900">Más detalles <span className="text-sm font-normal text-text-secondary">(opcional)</span></h2>
-            <p className="mb-4 mt-1 text-sm text-text-secondary">Completa lo que quieras. Qué se muestra al escanear lo decides después.</p>
+            <p className="mb-4 mt-1 text-sm text-text-secondary">Completa lo que quieras. Lo que se muestra al escanear lo eliges después.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               {extras.map((f) => (
                 <Field key={f.key} f={f} value={form[f.key]} error={errors[f.key]} onValue={setValue(f.key)} />
@@ -352,7 +360,7 @@ const CreateProfilePage = () => {
                 <AlertTriangle size={16} aria-hidden="true" /> Autorización para gestionar datos de otra persona
               </h2>
               <p className="mb-3 mt-2 text-sm leading-relaxed text-amber-800">
-                Al crear este perfil declaras que tienes autorización para administrar estos datos. El consentimiento queda registrado con fecha y responsable.
+                Al crear este perfil declaras que tienes autorización para administrar estos datos.
               </p>
               <CheckField
                 id="cp_consent"
