@@ -72,6 +72,7 @@ const App = () => (
                 <Route path="/terminos-y-condiciones" element={<Terms />} />
                 <Route path="/politica-de-privacidad" element={<PrivacyPolicy />} />
                 <Route path="/preguntas-frecuentes" element={<FAQ />} />
+                <Route path="/faq" element={<Navigate to="/preguntas-frecuentes" replace={true} />} />
                 <Route path="/contacto" element={<Contact />} />
                 <Route path="/e/:identifier" element={<PublicEmergency />} />
                 <Route path="/auth/login" element={<Login />} />
