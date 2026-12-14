@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { routes } from '../../utils/routes';
 import { Button, Input, Label } from '../../components/ui';
+import { GoogleLoginButton } from '../../components/GoogleLoginButton';
 import {
   Mail, Lock, Loader2, QrCode, Users, UserRound, ArrowRight, UserPlus,
 } from 'lucide-react';
@@ -140,6 +141,20 @@ export const Login = () => {
               </>
             )}
           </Button>
+        </div>
+
+        <div className={rise} style={delay(320)}>
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-border"></span>
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-text-secondary">o continuar con Google</span>
+            </div>
+          </div>
+          <div className="mt-3 flex justify-center">
+            <GoogleLoginButton onSuccess={() => navigate(routes.dashboard)} />
+          </div>
         </div>
       </form>
 

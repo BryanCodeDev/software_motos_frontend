@@ -110,6 +110,7 @@ export const FAQ = () => {
       <Seo
         title="Preguntas frecuentes"
         description="Respuestas claras sobre tu código QR, tu privacidad, los stickers y los pagos."
+        url="/preguntas-frecuentes"
         jsonLd={faqJsonLd}
       />
       <PageHeader

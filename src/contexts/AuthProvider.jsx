@@ -84,6 +84,13 @@ export const AuthProvider = ({ children }) => {
     return data;
   }, []);
 
+  const googleLogin = useCallback(async (credential) => {
+    const { data } = await api.post('/auth/google', { credential });
+    saveTokens(data);
+    setUser(data.user);
+    return data;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout', { refresh_token: localStorage.getItem('refresh_token') });
@@ -100,12 +107,13 @@ export const AuthProvider = ({ children }) => {
       loading,
       login,
       register,
+      googleLogin,
       logout,
       refreshUser,
       isAuthenticated: !!user,
       isAdmin: user?.role === 'admin',
     }),
-    [user, loading, login, register, logout, refreshUser],
+    [user, loading, login, register, googleLogin, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

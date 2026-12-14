@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr --config vite.ssr.config.js && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "eslint src --ext .js,.jsx"
   },

@@ -179,6 +179,7 @@ export const HowItWorks = () => {
       <Seo
         title="Cómo funciona"
         description="Seis pasos para crear tu perfil de emergencia, obtener tu QR o tus stickers y compartir solo la información que tú autorizas."
+        url="/como-funciona"
       />
       <PageHeader
         eyebrow="Cómo funciona"

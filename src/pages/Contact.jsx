@@ -86,7 +86,7 @@ export const Contact = () => {
   if (sent) {
     return (
       <main className="relative flex min-h-screen items-center py-16 sm:py-20">
-        <Seo title="Contacto" />
+        <Seo title="Contacto" url="/contacto" />
         <div className="container-page text-center">
           <motion.div
             initial={reduce ? false : { opacity: 0, scale: 0.96 }}
@@ -118,6 +118,7 @@ export const Contact = () => {
       <Seo
         title="Contacto"
         description="Escríbenos para resolver tus dudas sobre tu cuenta, tu QR, tus stickers, tus pedidos o la privacidad de tus datos."
+        url="/contacto"
       />
       <PageHeader
         eyebrow="Contacto"

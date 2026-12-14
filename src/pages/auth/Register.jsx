@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { routes } from '../../utils/routes';
 import { Button, Input, Label } from '../../components/ui';
+import { GoogleLoginButton } from '../../components/GoogleLoginButton';
 import { CheckField } from '../../components/DashPage';
 import PasswordStrength from '../../components/PasswordStrength';
 import {
@@ -310,6 +311,20 @@ export const Register = () => {
           Iniciar sesión
         </Link>
       </p>
+
+      <div className={`mt-6 ${rise}`} style={delay(420)}>
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-border"></span>
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-white px-2 text-text-secondary">o regístrate con Google</span>
+          </div>
+        </div>
+        <div className="mt-3 flex justify-center">
+          <GoogleLoginButton onSuccess={() => navigate(routes.dashboard)} />
+        </div>
+      </div>
     </AuthShell>
   );
 };

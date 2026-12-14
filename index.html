@@ -42,13 +42,6 @@
     <meta name="ICBM" content="4.7110, -74.0721" />
     <meta name="tgn" content="Bogotá" />
 
-    <!-- Canonical -->
-    <link rel="canonical" href="https://tuqrtecuida.com" />
-
-    <!-- Hreflang -->
-    <link rel="alternate" hreflang="es-CO" href="https://tuqrtecuida.com" />
-    <link rel="alternate" hreflang="x-default" href="https://tuqrtecuida.com" />
-
     <!-- Favicon y íconos -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -219,6 +212,11 @@
   <body class="antialiased selection:bg-brand-accent selection:text-brand-dark">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script
+      src="https://accounts.google.com/gsi/client"
+      async
+      defer
+    ></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js').catch((err) => {
