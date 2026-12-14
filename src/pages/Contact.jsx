@@ -12,7 +12,8 @@ import { Reveal, PageHeader } from '../components/Section';
 import { WHATSAPP_URL, WHATSAPP_DISPLAY } from '../data/products';
 
 // Datos de contacto configurables mediante variables de entorno de Vite.
-const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL;
+// Valor por defecto: el correo oficial de Tu QR te Cuida.
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'tuqrtecuida@gmail.com';
 const SUPPORT_PHONE = import.meta.env.VITE_SUPPORT_PHONE;
 const SUPPORT_OFFICE = import.meta.env.VITE_SUPPORT_OFFICE;
 
@@ -68,7 +69,7 @@ export const Contact = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.post('/contacts', form);
+      await api.post('/contact-form', form);
       setSent(true);
       setForm({ name: '', email: '', subject: '', message: '' });
       toast.success('Mensaje enviado correctamente');
