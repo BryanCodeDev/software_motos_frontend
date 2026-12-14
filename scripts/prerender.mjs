@@ -55,6 +55,20 @@ function helmetToString(helmet) {
   return parts.join('\n');
 }
 
+// Extrae los tags de assets estáticos del template original (CSS/JS de Vite)
+// para preservarlos en las páginas prerenderizadas.
+function extractAssetTags(templateHtml) {
+  const assetTags = [];
+  const assetRegex = /<(link[^>]*rel="stylesheet"[^>]*|script[^>]*type="module"[^>]*|link[^>]*rel="modulepreload"[^>]*)\/?>/gi;
+  let match;
+  while ((match = assetRegex.exec(templateHtml)) !== null) {
+    assetTags.push(match[0]);
+  }
+  return assetTags.join('\n');
+}
+
+const assetTags = extractAssetTags(template);
+
 let ok = 0;
 for (const { url, output } of ROUTES) {
   try {
@@ -71,6 +85,8 @@ for (const { url, output } of ROUTES) {
 
     const head =
       '<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />\n' +
+      assetTags +
+      '\n' +
       helmetToString(helmet);
     const prerendered = body.replace(/<head>[\s\S]*?<\/head>/i, `<head>${head}</head>`);
     const outPath = path.join(clientDir, output);
