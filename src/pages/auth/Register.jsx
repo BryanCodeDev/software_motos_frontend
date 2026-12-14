@@ -276,7 +276,7 @@ export const Register = () => {
             <div className={`grid grid-cols-[auto_1fr] gap-3 ${rise}`} style={delay(260)}>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 onClick={() => setStep(1)}
                 disabled={loading}
                 className="h-12 w-12 px-0"
