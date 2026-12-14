@@ -38,7 +38,7 @@ const sideLink = ({ isActive }) =>
   }`;
 
 const pill = (active) =>
-  `focus-ring flex flex-none items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
+  `focus-ring flex min-h-[40px] flex-none items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
     active
       ? 'border-brand-500 bg-brand-500 text-white'
       : 'border-border bg-white text-text-secondary hover:border-brand-500/40 hover:text-neutral-900'
@@ -50,8 +50,11 @@ const Admin = () => {
   const { pathname } = useLocation();
 
   const handleLogout = async () => {
-    await logout();
-    navigate('/', { replace: true });
+    try {
+      await logout();
+    } finally {
+      navigate('/', { replace: true });
+    }
   };
 
   if (user?.role !== 'admin') return <Navigate to="/" replace />;

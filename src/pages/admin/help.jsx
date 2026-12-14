@@ -256,7 +256,7 @@ const Article = ({ item, open, onToggle, id }) => (
       id={`${id}-panel`}
       role="region"
       aria-labelledby={`${id}-btn`}
-      className={`grid transition-all duration-300 ease-out ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+      className={`grid transition-all duration-300 ease-out motion-reduce:transition-none ${open ? 'visible grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0'}`}
     >
       <div className="overflow-hidden">
         <div className="px-4 pb-4 text-sm leading-relaxed text-text-secondary sm:px-5 sm:pb-5">
@@ -415,7 +415,7 @@ const Help = () => {
 
         <div className="min-w-0">
           <p className="mb-3 text-xs font-medium text-text-secondary" aria-live="polite">
-            {q ? `${filtered.length} resultado${filtered.length === 1 ? '' : 's'}` : `${filtered.length} preguntas`}
+            {q ? `${filtered.length} resultado${filtered.length === 1 ? '' : 's'}` : `${filtered.length} ${filtered.length === 1 ? 'pregunta' : 'preguntas'}`}
           </p>
 
           {filtered.length === 0 && (

@@ -201,8 +201,8 @@ export const AdminHome = () => {
     { key: 'prep', label: 'Pedidos por preparar', value: num(stats?.orders?.paid), to: '/admin/pedidos?estado=paid', icon: PackageCheck },
     ...(qr
       ? [
-          { key: 'unlinked', label: 'QR sin vincular', value: num(qr.unlinked), to: '/admin/qrs', icon: Unlink },
-          { key: 'print', label: 'QR por imprimir', value: num(qr.by_print_status?.pending_print), to: '/admin/qrs', icon: Printer },
+          { key: 'unlinked', label: 'QR sin vincular', value: num(qr.unlinked), to: '/admin/qrs?vista=unlinked', icon: Unlink },
+          { key: 'print', label: 'QR por imprimir', value: num(qr.by_print_status?.pending_print), to: '/admin/qrs?impresion=pending_print', icon: Printer },
         ]
       : []),
   ];
@@ -242,6 +242,14 @@ export const AdminHome = () => {
             </button>
           </div>
         </motion.div>
+
+        {error && stats && (
+          <motion.div variants={item} role="alert" className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-3 text-sm text-amber-800">
+            <AlertTriangle size={16} className="flex-none" aria-hidden="true" />
+            <span className="min-w-0 flex-1">No se pudo actualizar. Se muestran los últimos datos.</span>
+            <button type="button" onClick={load} className="flex-none font-semibold underline underline-offset-2">Reintentar</button>
+          </motion.div>
+        )}
 
         {/* Lo que necesita atención: el único bloque protagonista */}
         <motion.section
@@ -349,7 +357,7 @@ export const AdminHome = () => {
                 <span className="flex items-center gap-1.5 text-lg font-bold text-neutral-900">
                   <HeartPulse size={18} className="text-brand-500" aria-hidden="true" /> {nf.format(profiles)}
                 </span>
-                de {nf.format(users)} usuarios completaron su perfil de emergencia.
+                de {nf.format(users)} usuarios completaron su perfil.
               </p>
             </div>
           </Card>

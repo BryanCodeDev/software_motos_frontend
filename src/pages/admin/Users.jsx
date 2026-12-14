@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, Search, X, ShieldCheck, User, Users as UsersIcon, Loader2, AlertTriangle, QrCode, ExternalLink,
@@ -112,18 +112,22 @@ export const AdminUsers = () => {
   const [newRole, setNewRole] = useState('user');
   const [saving, setSaving] = useState(false);
   const [qrs, setQrs] = useState(null); // null = cargando
+  const listReq = useRef(0);
 
   const load = useCallback(async () => {
+    const reqId = ++listReq.current;
     setLoading(true);
     setError(null);
     try {
       const { data } = await api.get('/admin/users', { params: { q, role, page, limit: PAGE_SIZE } });
+      if (reqId !== listReq.current) return;
       setUsers(data.users || []);
       setPagination(data.pagination || null);
     } catch (e) {
+      if (reqId !== listReq.current) return;
       setError(e?.response?.data?.error || 'No se pudieron cargar los usuarios');
     } finally {
-      setLoading(false);
+      if (reqId === listReq.current) setLoading(false);
     }
   }, [q, role, page]);
 
@@ -189,7 +193,7 @@ export const AdminUsers = () => {
       role="tab"
       aria-selected={tab === id}
       onClick={() => setTab(id)}
-      className={`focus-ring -mb-px border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
+      className={`focus-ring -mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
         tab === id ? 'border-brand-500 text-brand-600' : 'border-transparent text-text-secondary hover:text-neutral-900'
       }`}
     >
@@ -216,7 +220,7 @@ export const AdminUsers = () => {
               type="button"
               onClick={() => setInput('')}
               aria-label="Borrar búsqueda"
-              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary hover:bg-brand-50 hover:text-neutral-900"
+              className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary hover:bg-brand-50 hover:text-neutral-900"
             >
               <X size={15} aria-hidden="true" />
             </button>
@@ -231,7 +235,7 @@ export const AdminUsers = () => {
                 type="button"
                 aria-pressed={active}
                 onClick={() => { setRole(t.id); setPage(1); }}
-                className={`focus-ring flex-none rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`focus-ring flex-none rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                   active ? 'border-brand-500 bg-brand-500 text-white' : 'border-border bg-white text-text-secondary hover:border-brand-500/40 hover:text-neutral-900'
                 }`}
               >
@@ -358,6 +362,12 @@ export const AdminUsers = () => {
                       );
                     })}
                   </div>
+                  {newRole !== sel.role && newRole === 'admin' && (
+                    <p className="flex items-start gap-2 text-xs leading-relaxed text-amber-700">
+                      <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
+                      Tendrá acceso total al panel: pedidos, códigos QR, usuarios y auditoría.
+                    </p>
+                  )}
                   {newRole !== sel.role && newRole === 'user' && (
                     <p className="flex items-start gap-2 text-xs leading-relaxed text-amber-700">
                       <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />

@@ -16,7 +16,7 @@ import { useAdminSync } from '../../contexts/useAdminSync';
 
 const PAGE_SIZE = 24;
 const panel = 'rounded-2xl border border-border bg-white';
-const rise = 'opacity-0 animate-slide-up';
+const rise = 'opacity-0 animate-slide-up motion-reduce:animate-none motion-reduce:opacity-100';
 
 const QR_STATUS = {
   pending_activation: ['Pendiente de activación', 'warn'],
@@ -152,7 +152,7 @@ const IconButton = ({ icon: Icon, label, onClick, tone = 'neutral', busy = false
     disabled={busy || disabled}
     aria-label={label}
     title={label}
-    className={`focus-ring flex h-8 w-8 flex-none items-center justify-center rounded-lg transition-all duration-150 active:scale-90 disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]}`}
+    className={`focus-ring flex h-9 w-9 flex-none items-center justify-center rounded-lg transition-all duration-150 active:scale-90 disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]}`}
   >
     {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Icon size={15} aria-hidden="true" />}
   </button>
@@ -205,7 +205,7 @@ const InfoRow = ({ icon: Icon, label, children }) => (
       <Icon size={15} aria-hidden="true" />
     </span>
     <div className="min-w-0 flex-1">
-      <dt className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">{label}</dt>
+      <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">{label}</dt>
       <dd className="truncate text-sm font-medium text-neutral-900">{children}</dd>
     </div>
   </div>
@@ -370,8 +370,8 @@ export const AdminQrInventory = () => {
   const [pagination, setPagination] = useState({ page: 1, pages: 0, total: 0 });
   const [input, setInput] = useState(initialQ);
   const [q, setQ] = useState(initialQ);
-  const [view, setView] = useState('all');
-  const [print, setPrint] = useState('');
+  const [view, setView] = useState(() => (VIEWS.some((v) => v.id === params.get('vista')) ? params.get('vista') : 'all'));
+  const [print, setPrint] = useState(() => (PRINT_STATUS[params.get('impresion')] ? params.get('impresion') : ''));
   const [page, setPage] = useState(1);
   const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -452,7 +452,16 @@ export const AdminQrInventory = () => {
       if (print) query.print_status = print;
       const { data } = await api.get('/admin/qrs', { params: query });
       if (reqId !== listReq.current) return;
-      setQrs((data.qrs || []).filter(Boolean));
+      const list = (data.qrs || []).filter(Boolean);
+      setQrs(list);
+      /* La selección conserva los QR de otras páginas, pero con los datos más recientes */
+      const fresh = new Map(list.map((x) => [x.id, x]));
+      setSelected((prev) => {
+        if (!prev.size) return prev;
+        const n = new Map(prev);
+        n.forEach((_, id) => { if (fresh.has(id)) n.set(id, fresh.get(id)); });
+        return n;
+      });
       setPagination(data.pagination || { page: 1, pages: 0, total: 0 });
     } catch (e) {
       if (reqId !== listReq.current) return;
@@ -488,18 +497,19 @@ export const AdminQrInventory = () => {
   /* Buscar usuarios mientras se escribe en el modal de vincular */
   useEffect(() => {
     if (!linkQr) return undefined;
+    let alive = true;
     const t = setTimeout(async () => {
       setUsersLoading(true);
       try {
         const { data } = await api.get('/admin/users', { params: { q: userQuery.trim(), role: 'user', without_qr: 'true', page: 1, limit: 8 } });
-        setUsers(data.users || []);
+        if (alive) setUsers(data.users || []);
       } catch {
-        setUsers([]);
+        if (alive) setUsers([]);
       } finally {
-        setUsersLoading(false);
+        if (alive) setUsersLoading(false);
       }
     }, 300);
-    return () => clearTimeout(t);
+    return () => { alive = false; clearTimeout(t); };
   }, [linkQr, userQuery]);
 
   useEffect(() => () => { if (detailImage) URL.revokeObjectURL(detailImage); }, [detailImage]);
@@ -655,6 +665,7 @@ export const AdminQrInventory = () => {
     setUserQuery('');
     setPickedUser(null);
     setUsers([]);
+    setUsersLoading(true);
   };
   const closeLink = () => { if (!linkBusy) { setLinkQr(null); setPickedUser(null); } };
 
@@ -774,7 +785,7 @@ export const AdminQrInventory = () => {
   const downloadQr = async (qr) => {
     try {
       const res = await api.get(`/admin/qrs/${qr.id}/qr`, { responseType: 'blob' });
-      saveBlob(new Blob([res.data], { type: 'image/png' }), `qr-emergencia-${qr.value}.png`);
+      saveBlob(new Blob([res.data], { type: 'image/png' }), `qr-${qr.value}.png`);
       toast.success('QR descargado');
     } catch {
       toast.error('No se pudo descargar el QR');
@@ -812,7 +823,7 @@ export const AdminQrInventory = () => {
 
   const s = stats || {};
   const busyAny = exportBusy || !!bulkBusy;
-  const barBtn = 'focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40';
+  const barBtn = 'focus-ring inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40';
   const barGlass = `${barBtn} border border-white/20 bg-white/10 text-white hover:bg-white/20`;
 
   return (
@@ -885,7 +896,7 @@ export const AdminQrInventory = () => {
               type="button"
               onClick={() => setInput('')}
               aria-label="Borrar búsqueda"
-              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-brand-50 hover:text-neutral-900"
+              className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-brand-50 hover:text-neutral-900"
             >
               <X size={15} aria-hidden="true" />
             </button>
@@ -1002,7 +1013,7 @@ export const AdminQrInventory = () => {
       {selected.size > 0 && (
         <div
           ref={barRef}
-          className="sticky bottom-4 z-30 flex animate-slide-up flex-col gap-3 rounded-2xl border border-white/10 bg-brand-900/95 p-3 text-white shadow-card backdrop-blur lg:flex-row lg:items-center lg:justify-between"
+          className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex animate-slide-up flex-col gap-3 rounded-2xl border border-white/10 bg-brand-900/95 p-3 text-white shadow-card backdrop-blur lg:flex-row lg:items-center lg:justify-between"
         >
           <div className="flex items-center gap-3">
             <span className="flex h-9 min-w-9 items-center justify-center rounded-xl bg-white/15 px-2 text-sm font-bold tabular-nums">
@@ -1042,7 +1053,7 @@ export const AdminQrInventory = () => {
 
               {menu === 'export' && (
                 <div className="absolute bottom-full right-0 z-40 mb-2 w-72 animate-fade-in rounded-2xl border border-border bg-white p-2 text-neutral-900 shadow-card lg:right-auto lg:left-0">
-                  <p className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted">Formato</p>
+                  <p className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Formato</p>
                   {EXPORT_FORMATS.map((f) => {
                     const FIcon = f.icon;
                     return (
@@ -1080,7 +1091,7 @@ export const AdminQrInventory = () => {
                   )}
 
                   <div className="mt-1 border-t border-border px-2 pb-1.5 pt-2.5">
-                    <label htmlFor="sticker-size" className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                    <label htmlFor="sticker-size" className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
                       Tamaño del sticker
                     </label>
                     <select

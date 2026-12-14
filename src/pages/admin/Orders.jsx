@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MotionConfig, motion } from 'framer-motion';
 import {
@@ -70,16 +70,16 @@ const money = (amount, currency = 'COP') => {
 const fmtDate = (d) =>
   d ? new Date(d).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null;
 
+const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : null);
+
 const StatusBadge = ({ map, value }) => {
   const [label, tone] = map[value] || [value || '—', 'neutral'];
   return <Badge tone={tone} size="sm">{label}</Badge>;
 };
 
 const HistoryRow = ({ h }) => (
-  <div className="flex gap-3 pt-2 border-t border-border/50 first:border-0 pt-0">
-    <span className="flex-none w-2 h-2 rounded-full mt-1">
-      {h.new_commercial_status === 'delivered' ? <Check size={10} className="text-emerald-500" aria-hidden="true" /> : null}
-    </span>
+  <div className="flex gap-3 border-t border-border/50 pt-2 first:border-0 first:pt-0">
+    <span aria-hidden="true" className={`mt-1.5 h-2 w-2 flex-none rounded-full ${h.new_commercial_status === 'delivered' ? 'bg-emerald-500' : 'bg-brand-500'}`} />
     <div className="min-w-0 flex-1">
       <p className="text-xs font-medium text-neutral-900 leading-tight">
         {h.previous_commercial_status ? `${COMMERCIAL[h.previous_commercial_status]?.[0] || h.previous_commercial_status} → ` : ''}
@@ -91,8 +91,6 @@ const HistoryRow = ({ h }) => (
     </div>
   </div>
 );
-
-const fmtMoney = (v) => money(v, 'COP');
 
 /* ───────── Piezas ───────── */
 const Progress = ({ status }) => {
@@ -252,7 +250,9 @@ export const AdminOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
+  const listReq = useRef(0);
   const [payFilter, setPayFilter] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [openId, setOpenId] = useState(null);
@@ -269,15 +269,14 @@ export const AdminOrders = () => {
   /* Paginación y filtros (ejecutados en el backend) */
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, pages: 0, total: 0 });
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
 
   /* El filtro de estado vive en la URL (el Resumen enlaza aquí) */
   const urlStatus = params.get('estado');
   const filter = STATUS_OPTIONS.includes(urlStatus) ? urlStatus : 'all';
-  const setFilter = (s) => setParams(s === 'all' ? {} : { estado: s }, { replace: true });
+  const setFilter = (s) => { setPage(1); setParams(s === 'all' ? {} : { estado: s }, { replace: true }); };
 
   const load = useCallback(async () => {
+    const reqId = ++listReq.current;
     setLoading(true);
     setError(null);
     try {
@@ -287,18 +286,18 @@ export const AdminOrders = () => {
           limit: 25,
           q: query || undefined,
           status: filter === 'all' ? undefined : filter,
-          date_from: dateFrom || undefined,
-          date_to: dateTo || undefined,
         },
       });
+      if (reqId !== listReq.current) return;
       setOrders(data.orders || []);
       setPagination(data.pagination || { page: 1, pages: 0, total: 0 });
     } catch (e) {
+      if (reqId !== listReq.current) return;
       setError(e?.response?.data?.error || 'No se pudieron cargar los pedidos');
     } finally {
-      setLoading(false);
+      if (reqId === listReq.current) setLoading(false);
     }
-  }, [page, filter, query, dateFrom, dateTo]);
+  }, [page, filter, query]);
 
   const openDetail = async (id) => {
     setDetail(null);
@@ -326,6 +325,10 @@ export const AdminOrders = () => {
 
   const saveCarrier = async () => {
     if (!openId) return;
+    if (carrierEdit.tracking_url.trim() && !safeUrl(carrierEdit.tracking_url)) {
+      toast.error('La URL de seguimiento debe empezar por http:// o https://');
+      return;
+    }
     setCarrierBusy(true);
     try {
       await api.patch(`/admin/orders/${openId}/carrier`, carrierEdit);
@@ -344,13 +347,18 @@ export const AdminOrders = () => {
     return () => clearTimeout(t);
   }, [load, refreshKey]);
 
+  /* Busca 350 ms después de dejar de escribir y vuelve a la página 1 */
+  useEffect(() => {
+    const t = setTimeout(() => { setQuery(input.trim()); setPage(1); }, 350);
+    return () => clearTimeout(t);
+  }, [input]);
+
   const applyStatus = async (o, status) => {
     setBusyId(o.id);
     try {
       await api.patch(`/admin/orders/${o.id}/status`, { commercial_status: status });
       toast.success(`${o.order_number}: ${COMMERCIAL[status][0]}`);
       setPending(null);
-      load();
       refresh();
     } catch (e) {
       toast.error(e?.response?.data?.error || 'No se pudo actualizar el pedido');
@@ -393,7 +401,7 @@ export const AdminOrders = () => {
 
   const chips = ['all', ...STATUS_OPTIONS.filter((s) => counts[s] || s === filter)];
   const hasFilters = !!(query || payFilter || filter !== 'all');
-  const clearFilters = () => { setQuery(''); setPayFilter(''); setFilter('all'); };
+  const clearFilters = () => { setInput(''); setQuery(''); setPayFilter(''); setFilter('all'); };
 
   const open = orders.find((o) => o.id === openId) || null;
   const confirming = !!pending && busyId === pending.order.id;
@@ -420,10 +428,13 @@ export const AdminOrders = () => {
 
         {orders.length > 0 && (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Summary icon={ShoppingBag} label="Pedidos" value={orders.length} />
+            <Summary icon={ShoppingBag} label="Pedidos" value={pagination.total || orders.length} />
             <Summary icon={Wrench} label="Por atender" value={totals.toAttend} />
             <Summary icon={Clock} label="Esperando pago" value={totals.waiting} />
             <Summary icon={Wallet} label="Ingresos aprobados" value={money(totals.revenue)} />
+            {pagination.pages > 1 && (
+              <p className="col-span-full text-xs text-text-secondary">Por atender, esperando pago e ingresos cuentan solo los pedidos de esta página.</p>
+            )}
           </div>
         )}
 
@@ -432,18 +443,18 @@ export const AdminOrders = () => {
             <div className="relative flex-1" role="search">
               <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" aria-hidden="true" />
               <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
                 placeholder="Buscar por número, cliente, producto o QR"
                 aria-label="Buscar pedidos"
                 className="input !pl-10 !pr-10"
               />
-              {query && (
+              {input && (
                 <button
                   type="button"
-                  onClick={() => setQuery('')}
+                  onClick={() => setInput('')}
                   aria-label="Borrar búsqueda"
-                  className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary hover:bg-brand-50 hover:text-neutral-900"
+                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary hover:bg-brand-50 hover:text-neutral-900"
                 >
                   <X size={15} aria-hidden="true" />
                 </button>
@@ -463,7 +474,7 @@ export const AdminOrders = () => {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter(s)}
-                  className={`focus-ring flex-none rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`focus-ring flex-none rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                     active ? 'border-brand-500 bg-brand-500 text-white' : 'border-border bg-white text-text-secondary hover:border-brand-500/40 hover:text-neutral-900'
                   }`}
                 >
@@ -569,9 +580,9 @@ export const AdminOrders = () => {
                     <>
                       <Row label="Transportadora">{detail.carrier || '—'}</Row>
                       {detail.tracking_number && <Row label="Número de guía">{detail.tracking_number}</Row>}
-                      {detail.tracking_url && (
+                      {safeUrl(detail.tracking_url) && (
                         <Row label="Seguimiento">
-                          <a href={detail.tracking_url} target="_blank" rel="noopener noreferrer" className="text-brand-600 underline-offset-2 hover:underline break-all">
+                          <a href={safeUrl(detail.tracking_url)} target="_blank" rel="noopener noreferrer" className="text-brand-600 underline-offset-2 hover:underline break-all">
                             Ver rastreo <ExternalLink size={12} aria-hidden="true" />
                           </a>
                         </Row>
@@ -618,27 +629,27 @@ export const AdminOrders = () => {
                 <Box title="Transportadora y guía de envío">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
-                      <label className="block text-xs text-text-secondary mb-1">Transportadora</label>
+                      <label htmlFor="carrier-name" className="mb-1 block text-xs text-text-secondary">Transportadora</label>
                       <input
-                        value={carrierEdit.carrier}
+                        id="carrier-name" value={carrierEdit.carrier}
                         onChange={(e) => setCarrierEdit({ ...carrierEdit, carrier: e.target.value })}
                         placeholder="Ej. Servientrega"
                         className="input !py-1.5 !text-base disabled:opacity-60"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-text-secondary mb-1">Número de guía</label>
+                      <label htmlFor="carrier-number" className="mb-1 block text-xs text-text-secondary">Número de guía</label>
                       <input
-                        value={carrierEdit.tracking_number}
+                        id="carrier-number" value={carrierEdit.tracking_number}
                         onChange={(e) => setCarrierEdit({ ...carrierEdit, tracking_number: e.target.value })}
                         placeholder="Ej. GUIA123456"
                         className="input !py-1.5 !text-base disabled:opacity-60"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-text-secondary mb-1">URL de seguimiento</label>
+                      <label htmlFor="carrier-url" className="mb-1 block text-xs text-text-secondary">URL de seguimiento</label>
                       <input
-                        value={carrierEdit.tracking_url}
+                        id="carrier-url" inputMode="url" value={carrierEdit.tracking_url}
                         onChange={(e) => setCarrierEdit({ ...carrierEdit, tracking_url: e.target.value })}
                         placeholder="https://..."
                         className="input !py-1.5 !text-base disabled:opacity-60"

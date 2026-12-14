@@ -90,7 +90,13 @@ export const AdminAudit = () => {
         ['Fecha', 'Actor', 'IP', 'Acción', 'Entidad', 'ID'],
         ...visible.map((l) => [l.created_at, l.actor_email || 'Sistema', l.ip_address, l.action, l.entity_type, l.entity_id]),
       ];
-      const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      /* Evita que Excel ejecute celdas que empiezan con = + - @ */
+      const cell = (v) => {
+        let t = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+        return `"${t.replace(/"/g, '""')}"`;
+      };
+      const csv = rows.map((r) => r.map(cell).join(',')).join('\n');
       const url = URL.createObjectURL(new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8;' }));
       const a = document.createElement('a');
       a.href = url;
@@ -137,7 +143,7 @@ export const AdminAudit = () => {
                 type="button"
                 onClick={() => filterBy(setQuery)('')}
                 aria-label="Borrar búsqueda"
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary hover:bg-brand-50 hover:text-neutral-900"
+                className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary hover:bg-brand-50 hover:text-neutral-900"
               >
                 <X size={15} aria-hidden="true" />
               </button>
@@ -163,7 +169,7 @@ export const AdminAudit = () => {
                 type="button"
                 aria-pressed={active}
                 onClick={() => filterBy(setKind)(k.id)}
-                className={`focus-ring flex-none rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`focus-ring flex-none rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                   active ? 'border-brand-500 bg-brand-500 text-white' : 'border-border bg-white text-text-secondary hover:border-brand-500/40 hover:text-neutral-900'
                 }`}
               >
