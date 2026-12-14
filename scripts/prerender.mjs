@@ -59,9 +59,10 @@ function helmetToString(helmet) {
 // para preservarlos en las páginas prerenderizadas.
 function extractAssetTags(templateHtml) {
   const assetTags = [];
-  const assetRegex = /<(link[^>]*rel="stylesheet"[^>]*|script[^>]*type="module"[^>]*|link[^>]*rel="modulepreload"[^>]*)\/?>/gi;
+  const assetRegex = /<(link[^>]*rel="stylesheet"[^>]*\/?>|link[^>]*rel="modulepreload"[^>]*\/?>|script[^>]*type="module"[^>]*>)[\s\S]*?<\/script>|<(link[^>]*rel="stylesheet"[^>]*\/?>|link[^>]*rel="modulepreload"[^>]*\/?>)/gi;
   let match;
   while ((match = assetRegex.exec(templateHtml)) !== null) {
+    // match[0] es el match completo (con cierre de script si aplica), match[1] es para scripts con cierre, match[2] para links sin cierre
     assetTags.push(match[0]);
   }
   return assetTags.join('\n');
