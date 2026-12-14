@@ -279,7 +279,7 @@ export const Register = () => {
                 variant="ghost"
                 onClick={() => setStep(1)}
                 disabled={loading}
-                className="h-12 w-12 px-0"
+                className="h-12 w-12 px-0 text-neutral-900"
                 aria-label="Volver al paso anterior"
               >
                 <ArrowLeft size={18} aria-hidden="true" />
