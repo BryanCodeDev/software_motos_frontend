@@ -122,7 +122,15 @@ export const Register = () => {
       <Seo title="Crear cuenta" noindex />
 
       <div ref={topRef} tabIndex={-1} className={`mb-5 scroll-mt-4 outline-none ${rise}`}>
-        <h1 className="text-3xl font-extrabold leading-tight text-neutral-900">Crea tu cuenta gratis</h1>
+        <Link
+          to={routes.login}
+          className="inline-flex items-center gap-2 text-sm font-medium text-brand-500 hover:underline"
+          aria-label="Volver al inicio de sesión"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Volver al inicio de sesión
+        </Link>
+        <h1 className="mt-3 text-3xl font-extrabold leading-tight text-neutral-900">Crea tu cuenta gratis</h1>
         <p className="mt-2 text-sm text-text-secondary">Solo necesitas tu correo.</p>
       </div>
 
