@@ -2,19 +2,17 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
-  Phone, Mail, AlertCircle, Droplet, AlertTriangle,
+  Phone, Mail, AlertCircle, Droplet, AlertTriangle, ArrowRight,
   FileText, Bell, Stethoscope, Pill, MessageCircle, User, Users,
-  Share2, Check, PhoneCall, Calendar, Ruler, Scale, Baby, Settings, Shield, IdCard, Heart, RefreshCw,
+  Share2, Check, PhoneCall, Calendar, Ruler, Scale, Baby, Settings, Shield, IdCard, RefreshCw,
 } from 'lucide-react';
 import api from '../../api/client';
 import Seo from '../../components/Seo';
 
 const EMERGENCY_NUMBER = '123';
 
-/* ───────── Constantes de diseño (alineadas con Hero, Auth, Navbar y Footer) ───────── */
+/* ───────── Constantes de diseño (misma identidad que el Home: borgoña, rosa suave, grafito) ───────── */
 const EASE = [0.22, 1, 0.36, 1];
-const panel =
-  'rounded-2xl border border-white/40 bg-neutral-50 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.7)] ring-1 ring-black/5';
 
 const container = {
   hidden: {},
@@ -26,6 +24,14 @@ const item = {
 };
 
 const cleanPhone = (phone) => String(phone).replace(/[^\d+]/g, '');
+
+/* WhatsApp necesita el indicativo del país. Sin «+», un celular colombiano de 10 dígitos recibe el 57. */
+const waNumber = (raw) => {
+  const text = String(raw || '').trim();
+  const digits = text.replace(/\D/g, '');
+  if (text.startsWith('+')) return digits;
+  return digits.length === 10 ? `57${digits}` : digits;
+};
 
 /** Fecha legible + edad. Si la fecha no se puede leer, se muestra tal cual. */
 const parseDob = (value) => {
@@ -40,133 +46,124 @@ const parseDob = (value) => {
   return { text, age: age >= 0 && age < 130 ? age : null };
 };
 
-/* Clases estáticas: Tailwind no compila nombres armados dinámicamente (text-${x}). */
-const TONES = {
-  rose: 'bg-rose-50 text-rose-600 border-rose-200',
-  amber: 'bg-amber-50 text-amber-600 border-amber-200',
-  sky: 'bg-sky-50 text-sky-600 border-sky-200',
-  emerald: 'bg-emerald-50 text-emerald-600 border-emerald-200',
-  blue: 'bg-blue-50 text-blue-600 border-blue-200',
-  indigo: 'bg-indigo-50 text-indigo-600 border-indigo-200',
-  pink: 'bg-pink-50 text-pink-600 border-pink-200',
-  gray: 'bg-neutral-100 text-neutral-600 border-neutral-200',
-};
-
 /* ───────── Estructura común (sin cabecera ni pie propios: ya los pone el layout) ───────── */
 const Shell = ({ children, title = 'Perfil de emergencia', withBar = false }) => (
   <MotionConfig reducedMotion="user">
-    <main
-      className={`relative isolate min-h-screen overflow-hidden bg-neutral-950 px-3 pt-3 sm:px-4 sm:pt-5 lg:pt-4 ${
-        withBar ? 'pb-28 sm:pb-6 lg:pb-0' : 'pb-2 sm:pb-3 lg:pb-0'
-      }`}
-    >
+    <main className={`min-h-screen bg-brand-50/70 ${withBar ? 'pb-24 sm:pb-0' : ''}`}>
       <Seo title={title} description="Información de contacto de emergencia" noindex />
-
-      {/* Atmósfera de marca: mismos degradados y glow que el Hero */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-brand-900/60 via-transparent to-black/40" aria-hidden="true" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-900/30 via-transparent to-transparent" aria-hidden="true" />
-      <div
-        className="absolute -top-32 left-1/2 -z-10 h-64 w-[40rem] max-w-full -translate-x-1/2 rounded-full bg-brand-500/20 blur-3xl"
-        aria-hidden="true"
-      />
-
-      <div className="mx-auto max-w-7xl">{children}</div>
+      {children}
     </main>
   </MotionConfig>
 );
 
 const Notice = ({ icon: Icon, tone = 'muted', title, text, extra, onRetry, showHome = false }) => (
   <Shell title={title}>
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: EASE }}
-      className={`${panel} mx-auto max-w-2xl p-8 text-center shadow-glow sm:p-10`}
-      role="alert"
-    >
-      <div
-        className={`mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl ring-1 ${
-          tone === 'danger' ? 'bg-rose-50 text-rose-600 ring-rose-600/15' : 'bg-brand-500/10 text-brand-500 ring-brand-500/15'
-        }`}
+    <div className="mx-auto max-w-2xl px-4 py-10 sm:py-16">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: EASE }}
+        className="rounded-3xl border border-border bg-white p-8 text-center shadow-card sm:p-10"
+        role="alert"
       >
-        <Icon className="h-7 w-7" aria-hidden="true" />
-      </div>
-      <h1 className="mb-3 text-2xl font-bold tracking-tight text-neutral-900">{title}</h1>
-      {text && <p className="mx-auto max-w-md leading-relaxed text-text-secondary">{text}</p>}
-      {extra && <p className="mx-auto mt-4 max-w-md text-xs leading-relaxed text-text-secondary">{extra}</p>}
-      <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-        {onRetry && (
-          <button type="button" onClick={onRetry} className="btn-primary px-5 py-2.5 text-sm">
-            <RefreshCw size={16} aria-hidden="true" /> Reintentar
-          </button>
-        )}
-        <a
-          href={`tel:${EMERGENCY_NUMBER}`}
-          className="btn border border-rose-500/40 bg-rose-50 px-5 py-2.5 text-sm text-rose-700 hover:bg-rose-100"
+        <div
+          className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl ring-1 ${
+            tone === 'danger' ? 'bg-rose-50 text-rose-600 ring-rose-600/15' : 'bg-brand-500/10 text-brand-500 ring-brand-500/15'
+          }`}
         >
-          <PhoneCall className="h-4 w-4" aria-hidden="true" /> Llamar al {EMERGENCY_NUMBER}
-        </a>
-        {showHome && (
-          <Link to="/" className="btn-outline px-5 py-2.5 text-sm">
-            Ir al inicio
-          </Link>
-        )}
-      </div>
-    </motion.div>
+          <Icon className="h-8 w-8" aria-hidden="true" />
+        </div>
+        <h1 className="mb-3 text-2xl font-bold tracking-tight text-neutral-900">{title}</h1>
+        {text && <p className="mx-auto max-w-md leading-relaxed text-text-secondary">{text}</p>}
+        {extra && <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-text-secondary">{extra}</p>}
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          {onRetry && (
+            <button type="button" onClick={onRetry} className="btn-primary min-h-[48px] w-full px-5 text-sm sm:w-auto">
+              <RefreshCw size={16} aria-hidden="true" /> Reintentar
+            </button>
+          )}
+          <a
+            href={`tel:${EMERGENCY_NUMBER}`}
+            className="btn min-h-[48px] w-full border border-rose-500/40 bg-rose-50 px-5 text-sm text-rose-700 hover:bg-rose-100 sm:w-auto"
+          >
+            <PhoneCall className="h-4 w-4" aria-hidden="true" /> Llamar al {EMERGENCY_NUMBER}
+          </a>
+          {showHome && (
+            <Link to="/" className="btn-outline min-h-[48px] w-full px-5 text-sm sm:w-auto">
+              Ir al inicio
+            </Link>
+          )}
+        </div>
+      </motion.div>
+    </div>
   </Shell>
 );
 
 const LoadingSkeleton = () => (
   <Shell>
-    <div className="grid animate-pulse gap-3 lg:grid-cols-3 lg:gap-4" role="status" aria-busy="true" aria-live="polite">
-      <span className="sr-only">Cargando información de emergencia…</span>
-      <div className="space-y-3">
-        <div className="h-40 rounded-2xl bg-white/10" />
-        <div className="h-16 rounded-2xl bg-white/10" />
-        <div className="h-16 rounded-2xl bg-white/10" />
+    <div role="status" aria-busy="true" aria-live="polite" className="animate-pulse">
+      <span className="sr-only">Cargando información…</span>
+      <div className="bg-brand-900 pb-20 pt-8">
+        <div className="mx-auto max-w-6xl space-y-4 px-4 sm:px-6">
+          <div className="flex items-center gap-4">
+            <div className="h-20 w-20 rounded-full bg-white/15" />
+            <div className="flex-1 space-y-2">
+              <div className="h-7 w-2/3 rounded bg-white/15" />
+              <div className="h-4 w-1/4 rounded bg-white/10" />
+            </div>
+          </div>
+          <div className="h-14 w-40 rounded-xl bg-white/15" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="h-16 rounded-2xl bg-white/15" />
+            <div className="h-16 rounded-2xl bg-white/15" />
+          </div>
+        </div>
       </div>
-      <div className="h-72 rounded-2xl bg-white/10" />
-      <div className="h-72 rounded-2xl bg-white/10" />
+      <div className="mx-auto -mt-10 grid max-w-6xl gap-4 px-4 sm:px-6 lg:grid-cols-3">
+        <div className="h-64 rounded-2xl bg-white" />
+        <div className="h-64 rounded-2xl bg-white" />
+        <div className="h-64 rounded-2xl bg-white" />
+      </div>
     </div>
   </Shell>
 );
 
 /* ───────── Piezas ───────── */
 
-/** Dato vital: el valor va grande, la etiqueta pequeña. `alert` resalta lo crítico (alergias). */
-const StatItem = ({ icon: Icon, label, value, tone = 'gray', alert = false, compact = false }) => (
-  <div
-    className={`flex items-start gap-3 rounded-xl border ${compact ? 'p-2.5' : 'p-3.5'} ${
-      alert ? 'border-amber-300 bg-amber-50' : 'border-border bg-white'
-    }`}
-  >
-    <span
-      className={`flex flex-shrink-0 items-center justify-center rounded-lg border ${TONES[tone]} ${
-        compact ? 'h-8 w-8' : 'h-10 w-10'
-      }`}
-    >
-      <Icon className={compact ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
-    </span>
-    <div className="min-w-0">
-      <p className={`font-medium ${alert ? 'text-amber-800' : 'text-text-secondary'} ${compact ? 'text-[11px]' : 'text-xs'}`}>
-        {label}
-      </p>
-      <p
-        className={`break-words font-semibold leading-snug text-neutral-900 ${
-          compact ? 'mt-0.5 text-sm' : 'mt-0.5 text-base'
+/** Dato de la ficha. `alert` resalta lo crítico (alergias). `href` lo vuelve tocable (teléfonos). */
+const StatItem = ({ icon: Icon, label, value, alert = false, compact = false, href }) => {
+  const body = (
+    <>
+      <span
+        className={`flex flex-shrink-0 items-center justify-center rounded-lg ${compact ? 'h-9 w-9' : 'h-10 w-10'} ${
+          alert ? 'bg-amber-100 text-amber-700' : 'bg-brand-500/10 text-brand-500'
         }`}
       >
-        {value}
-      </p>
-    </div>
-  </div>
-);
+        <Icon className={compact ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className={`block text-xs font-semibold ${alert ? 'text-amber-800' : 'text-text-secondary'}`}>{label}</span>
+        <span className={`mt-0.5 block break-words font-semibold leading-snug text-neutral-900 ${compact ? 'text-sm' : 'text-base'}`}>
+          {value}
+        </span>
+      </span>
+    </>
+  );
+  const cls = `flex items-start gap-3 rounded-xl border ${compact ? 'p-3' : 'p-3.5'} ${
+    alert ? 'border-amber-300 bg-amber-50' : 'border-border bg-white'
+  }`;
+  return href ? (
+    <a href={href} className={`${cls} focus-ring transition-colors hover:border-brand-500/50 hover:bg-brand-50`}>{body}</a>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+};
 
-const SectionCard = ({ icon: Icon, title, aside, children, className = '' }) => (
-  <motion.section variants={item} className={`${panel} p-4 sm:p-5 ${className}`} aria-label={title}>
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-wider text-neutral-900">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500/10 text-brand-500 ring-1 ring-brand-500/15">
+const SectionCard = ({ icon: Icon, title, aside, children }) => (
+  <motion.section variants={item} className="rounded-2xl border border-border bg-white p-4 shadow-card sm:p-5" aria-label={title}>
+    <div className="mb-3.5 flex items-center justify-between gap-3">
+      <h2 className="flex items-center gap-2.5 text-sm font-bold uppercase tracking-wider text-neutral-900">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500/10 text-brand-500">
           <Icon className="h-4 w-4" aria-hidden="true" />
         </span>
         {title}
@@ -178,66 +175,56 @@ const SectionCard = ({ icon: Icon, title, aside, children, className = '' }) => 
 );
 
 /**
- * Botón de acción rápida.
- * variant="card": botón ancho con el número grande a la derecha.
- * variant="bar": barra fija inferior en móvil.
+ * Botón de llamada grande.
+ * variant="card": en la cabecera. variant="bar": barra fija inferior en móvil.
+ * tone: light (blanco sobre fondo oscuro), danger (123), brand.
  */
-const QuickActionButton = ({ href, icon: Icon, label, sublabel, value, tone = 'brand', variant = 'card' }) => {
-  const toneStyles = {
-    brand: 'bg-brand-500 shadow-[0_16px_40px_-16px_rgba(159,18,57,0.7)] hover:bg-brand-600',
-    rose: 'bg-rose-600 shadow-[0_16px_40px_-16px_rgba(225,29,72,0.7)] hover:bg-rose-700',
+const CallButton = ({ href, icon: Icon, label, sublabel, tone = 'light', variant = 'card' }) => {
+  const tones = {
+    light: 'bg-white text-brand-700 hover:bg-brand-50',
+    danger: 'bg-rose-600 text-white hover:bg-rose-700',
+    brand: 'bg-brand-500 text-white hover:bg-brand-600',
   };
   const isBar = variant === 'bar';
+  const tile = tone === 'light' ? 'bg-brand-500/10 text-brand-600' : 'bg-white/20';
   return (
     <a
       href={href}
-      className={`focus-ring group flex rounded-2xl text-white ring-1 ring-white/20 transition-all hover:-translate-y-0.5 active:scale-[0.99] ${toneStyles[tone]} ${
-        isBar
-          ? 'flex-1 items-center justify-center gap-2 p-3.5'
-          : 'items-center justify-between gap-3 p-4'
+      className={`focus-ring group flex items-center rounded-2xl font-bold shadow-soft transition-all hover:-translate-y-0.5 active:scale-[0.98] ${tones[tone]} ${
+        isBar ? 'min-h-[52px] flex-1 justify-center gap-2 px-3 py-3 text-sm' : 'min-h-[64px] gap-3 px-4 py-3 text-base'
       }`}
     >
-      <span className="flex items-center gap-3">
-        <span
-          className={`flex flex-shrink-0 items-center justify-center rounded-xl bg-white/20 ${
-            isBar ? 'h-8 w-8' : 'h-11 w-11'
-          }`}
-        >
-          <Icon className={isBar ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
-        </span>
-        <span className="min-w-0">
-          <strong className={`block font-extrabold leading-tight ${isBar ? 'text-sm' : 'text-base'}`}>{label}</strong>
-          {sublabel && !isBar && <span className="block truncate text-xs text-white/85">{sublabel}</span>}
-        </span>
+      <span className={`flex flex-shrink-0 items-center justify-center rounded-xl ${tile} ${isBar ? 'h-8 w-8' : 'h-11 w-11'}`}>
+        <Icon className={isBar ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
       </span>
-      {value && !isBar && (
-        <span className="text-3xl font-extrabold tabular-nums" aria-hidden="true">
-          {value}
-        </span>
-      )}
+      <span className="min-w-0 flex-1 text-left leading-tight">
+        <span className="block truncate">{label}</span>
+        {sublabel && !isBar && <span className="mt-0.5 block truncate text-xs font-medium opacity-80">{sublabel}</span>}
+      </span>
+      {!isBar && <ArrowRight className="h-5 w-5 flex-none opacity-60 transition-transform group-hover:translate-x-1" aria-hidden="true" />}
     </a>
   );
 };
 
 /** Acciones de contacto (llamar / WhatsApp / correo). */
 const ContactActions = ({ c, displayName, phone, hasPhone, hasEmail }) => {
-  const message = `Hola ${c.name}, te escribo de parte de ${displayName}. Estás registrado como contacto de emergencia en Tu QR te Cuida (${window.location.origin}). Por favor, atiende lo antes posible. Gracias.`;
+  const message = `Hola ${c.name}, escaneé el QR de ${displayName} en Tu QR te Cuida y apareces como su contacto. ¿Puedes comunicarte lo antes posible? Gracias.`;
   return (
     <div className="grid grid-cols-2 gap-2">
       {hasPhone && (
         <a
           href={`tel:${phone}`}
-          className="focus-ring flex items-center justify-center gap-2 rounded-xl bg-brand-500 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-600 active:scale-[0.98]"
+          className="focus-ring flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-brand-500 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-600 active:scale-[0.98]"
         >
           <Phone className="h-4 w-4" aria-hidden="true" /> Llamar
         </a>
       )}
       {hasPhone && (
         <a
-          href={`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`}
+          href={`https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(message)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="focus-ring flex items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-emerald-50 py-3 text-sm font-semibold text-emerald-700 transition-all hover:-translate-y-0.5 hover:bg-emerald-100 active:scale-[0.98]"
+          className="focus-ring flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-emerald-50 text-sm font-bold text-emerald-700 transition-all hover:-translate-y-0.5 hover:bg-emerald-100 active:scale-[0.98]"
         >
           <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
         </a>
@@ -245,13 +232,13 @@ const ContactActions = ({ c, displayName, phone, hasPhone, hasEmail }) => {
       {hasEmail && (
         <a
           href={`mailto:${c.email}`}
-          className="focus-ring col-span-2 flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-2 text-xs font-medium text-neutral-900 transition-all hover:border-brand-500/50 hover:bg-brand-50"
+          className="focus-ring col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-border bg-white text-sm font-medium text-neutral-900 transition-all hover:border-brand-500/50 hover:bg-brand-50"
         >
-          <Mail className="h-3.5 w-3.5" aria-hidden="true" /> Enviar correo
+          <Mail className="h-4 w-4" aria-hidden="true" /> Enviar correo
         </a>
       )}
       {!hasPhone && !hasEmail && (
-        <div className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-brand-50/50 py-3 text-xs font-medium text-text-secondary">
+        <div className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-brand-50/50 py-3 text-sm font-medium text-text-secondary">
           <AlertCircle className="h-4 w-4" aria-hidden="true" /> Sin datos de contacto
         </div>
       )}
@@ -266,24 +253,22 @@ const ContactCard = ({ c, displayName, isPrimary }) => {
 
   return (
     <div
-      className={`rounded-xl border p-3.5 transition-all duration-300 hover:border-brand-500/50 hover:shadow-card ${
-        isPrimary ? 'border-brand-500/30 bg-brand-500/5' : 'border-border bg-white'
+      className={`rounded-xl border p-3.5 transition-all duration-300 hover:shadow-card ${
+        isPrimary ? 'border-brand-500/40 bg-brand-500/5' : 'border-border bg-white'
       }`}
     >
-      <div className="mb-2.5 flex items-center gap-3">
-        <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-brand-500 ring-1 ring-brand-500/20">
+      <div className="mb-3 flex items-center gap-3">
+        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-brand-500 ring-1 ring-brand-500/20">
           <User className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold text-neutral-900">{c.name}</p>
-          <p className="truncate text-xs text-text-secondary">
+          <p className="truncate text-base font-bold text-neutral-900">{c.name}</p>
+          <p className="truncate text-sm text-text-secondary">
             {[c.relationship, hasPhone ? c.phone : null].filter(Boolean).join(' · ')}
           </p>
         </div>
         {isPrimary && (
-          <span className="flex-none rounded-full border border-brand-500/30 bg-brand-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand-500">
-            Principal
-          </span>
+          <span className="flex-none rounded-full bg-brand-500 px-2.5 py-1 text-xs font-bold text-white">Principal</span>
         )}
       </div>
 
@@ -379,7 +364,7 @@ export const PublicEmergency = () => {
     };
   }, [identifier, attempt]);
 
-  /* En móvil, cuando las acciones rápidas salen de pantalla aparece una barra fija abajo */
+  /* En móvil, cuando los botones de llamada salen de pantalla aparece una barra fija abajo */
   useEffect(() => {
     const el = quickRef.current;
     if (!el || !('IntersectionObserver' in window)) return undefined;
@@ -471,6 +456,7 @@ export const PublicEmergency = () => {
   const primaryPhone = primaryContact?.phone;
   // El contacto principal va primero: es a quien más rápido se debe llamar.
   const orderedContacts = primaryContact ? [primaryContact, ...contacts.filter((c) => c !== primaryContact)] : contacts;
+  const primaryFirstName = primaryContact ? String(primaryContact.name || '').trim().split(/\s+/)[0] : '';
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -489,113 +475,123 @@ export const PublicEmergency = () => {
 
   // La columna 3 solo existe si hay información complementaria.
   const hasExtra = Boolean(profile.additional_info) || hasOther;
+  const showCol1 = hasContacts || isEmpty;
+  const colCount = [showCol1, hasVitals, hasExtra].filter(Boolean).length;
+  const gridCols = colCount >= 3 ? 'lg:grid-cols-3' : colCount === 2 ? 'lg:grid-cols-2' : '';
+  const hasHeroAlerts = Boolean(profile.blood_type || medical.allergies || isPregnant);
 
   return (
     <Shell withBar>
-      <motion.div
-        variants={container}
-        initial="hidden"
-        animate="show"
-        className={`grid gap-3 sm:gap-4 lg:gap-6 lg:items-start lg:[grid-template-rows:auto_auto] lg:max-w-[1200px] lg:mx-auto ${hasExtra ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}
-      >
-        {/* ───────── COLUMNA 1 · 1) Quién es · 2) A quién llamar ───────── */}
-        <div className="space-y-3 sm:space-y-4">
-          {/* IDENTIDAD + GRUPO SANGUÍNEO */}
-          <motion.section
-            variants={item}
-            aria-label="Titular del perfil"
-            className="relative overflow-hidden rounded-2xl border border-white/20 bg-gradient-to-br from-brand-500 via-brand-700 to-brand-900 p-4 text-white shadow-glow ring-1 ring-black/5 sm:p-5"
-          >
-            <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0 opacity-30" />
-            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl animate-float" />
+      <motion.div variants={container} initial="hidden" animate="show">
+        {/* ───────── CABECERA: quién es, lo vital y a quién llamar ───────── */}
+        <header className="relative isolate overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-500 pb-20 pt-6 text-white sm:pb-24 sm:pt-8">
+          <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0 -z-10 opacity-25" />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-brand-400/30 blur-3xl animate-float" />
 
-            <div className="relative flex items-start gap-3 sm:gap-4">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <motion.p variants={item} className="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/85">
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-white animate-pulse-ring" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+              </span>
+              Información compartida por su titular
+            </motion.p>
+
+            <motion.div variants={item} className="flex items-start gap-4">
               {profile.photo_url ? (
                 <img
                   src={profile.photo_url}
-                  alt="Fotografía del titular"
-                  className="h-16 w-16 flex-shrink-0 rounded-full border-[3px] border-white/90 object-cover shadow-lg sm:h-20 sm:w-20"
+                  alt={`Fotografía de ${displayName}`}
+                  width="96"
+                  height="96"
+                  decoding="async"
+                  className="h-20 w-20 flex-shrink-0 rounded-full border-[3px] border-white/90 object-cover shadow-lg sm:h-24 sm:w-24"
                 />
               ) : (
-                <span className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/25 sm:h-20 sm:w-20">
-                  <User className="h-7 w-7 sm:h-9 sm:w-9" aria-hidden="true" />
+                <span className="flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/25 sm:h-24 sm:w-24">
+                  <User className="h-9 w-9 sm:h-11 sm:w-11" aria-hidden="true" />
                 </span>
               )}
-              <div className="min-w-0 flex-1">
-                <p className="mb-1 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/90">
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full rounded-full bg-white animate-pulse-ring" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
-                  </span>
-                  Perfil de emergencia
-                </p>
-                <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight [text-wrap:balance] sm:text-3xl">
+              <div className="min-w-0 flex-1 pt-1">
+                <h1 className="break-words text-3xl font-extrabold leading-tight tracking-tight [text-wrap:balance] sm:text-4xl">
                   {displayName}
                 </h1>
-                {dob.age !== null && <p className="mt-0.5 text-sm text-white/80">{dob.age} años</p>}
+                {dob.age !== null && <p className="mt-1 text-base text-white/85">{dob.age} años</p>}
               </div>
               <button
                 type="button"
                 onClick={handleShare}
                 aria-label={copied ? 'Enlace copiado' : 'Compartir perfil'}
-                className="focus-ring flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-white/30 text-white transition-all hover:bg-white/10 active:scale-95"
+                className="focus-ring flex h-11 w-11 flex-none items-center justify-center rounded-xl border border-white/30 text-white transition-all hover:bg-white/10 active:scale-95"
               >
-                {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
+                {copied ? <Check className="h-5 w-5" aria-hidden="true" /> : <Share2 className="h-5 w-5" aria-hidden="true" />}
               </button>
-            </div>
-
-            {profile.blood_type && (
-              <div className="relative mt-3 flex flex-wrap gap-2.5 sm:mt-4">
-                {profile.blood_type && (
-                  <div className="flex flex-1 items-center gap-3 rounded-xl bg-white px-4 py-2 text-brand-500 shadow-soft">
-                    <Droplet className="h-6 w-6" aria-hidden="true" />
-                    <div className="leading-none">
-                      <p className="text-[11px] font-medium text-text-secondary">Grupo sanguíneo</p>
-                      <p className="mt-1 text-3xl font-extrabold tracking-tight">{profile.blood_type}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </motion.section>
-
-          {/* 2) CONTACTOS: el principal va primero */}
-          {hasContacts && (
-            <SectionCard
-              icon={Users}
-              title="Contactos"
-              aside={
-                <span className="rounded-full bg-brand-500/10 px-2.5 py-0.5 text-xs font-semibold text-brand-500">
-                  {contacts.length}
-                </span>
-              }
-            >
-              <div className="space-y-2.5">
-                {orderedContacts.map((c, i) => (
-                  <ContactCard key={c.id ?? i} c={c} displayName={displayName} isPrimary={c === primaryContact} />
-                ))}
-              </div>
-            </SectionCard>
-          )}
-
-          {isEmpty && (
-            <motion.div variants={item} className={`${panel} p-8 text-center text-sm text-text-secondary`}>
-              <AlertCircle className="mx-auto mb-3 h-6 w-6 opacity-50" aria-hidden="true" />
-              <p>El titular no ha compartido información pública.</p>
-              <p className="mt-2 text-xs">Si es una emergencia, llama al {EMERGENCY_NUMBER}.</p>
             </motion.div>
-          )}
-        </div>
 
-        {/* ───────── COLUMNA 2 · 3) Nota · 4) Datos médicos · 5) Llamar al 123 ───────── */}
-        <div className="space-y-3 sm:space-y-4">
+            {/* Lo crítico, a primera vista */}
+            {hasHeroAlerts && (
+              <motion.ul variants={item} className="mt-5 flex flex-wrap items-stretch gap-2.5" aria-label="Datos clave">
+                {profile.blood_type && (
+                  <li className="flex items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-brand-600 shadow-soft">
+                    <Droplet className="h-7 w-7" aria-hidden="true" />
+                    <span className="leading-none">
+                      <span className="block text-xs font-semibold text-text-secondary">Grupo sanguíneo</span>
+                      <span className="mt-1 block text-3xl font-extrabold tracking-tight">{profile.blood_type}</span>
+                    </span>
+                  </li>
+                )}
+                {medical.allergies && (
+                  <li className="flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-amber-900 shadow-soft">
+                    <AlertTriangle className="h-6 w-6 flex-none text-amber-600" aria-hidden="true" />
+                    <span className="min-w-0 leading-snug">
+                      <span className="block text-xs font-bold uppercase tracking-wide text-amber-800">Alergias</span>
+                      <span className="line-clamp-2 block break-words text-base font-semibold">{medical.allergies}</span>
+                    </span>
+                  </li>
+                )}
+                {isPregnant && (
+                  <li className="flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-base font-semibold text-brand-700 shadow-soft">
+                    <Baby className="h-5 w-5" aria-hidden="true" /> Embarazo
+                  </li>
+                )}
+              </motion.ul>
+            )}
+
+            {/* A quién llamar: siempre a la vista al abrir la página */}
+            <motion.div
+              variants={item}
+              ref={quickRef}
+              className={`mt-6 grid gap-3 ${primaryContact ? 'sm:grid-cols-2' : 'sm:max-w-md'}`}
+            >
+              {primaryContact && (
+                <CallButton
+                  href={`tel:${cleanPhone(primaryPhone)}`}
+                  icon={Phone}
+                  label={`Llamar a ${primaryFirstName || 'contacto'}`}
+                  sublabel={[primaryContact.relationship, 'Contacto principal'].filter(Boolean).join(' · ')}
+                  tone="light"
+                />
+              )}
+              <CallButton
+                href={`tel:${EMERGENCY_NUMBER}`}
+                icon={PhoneCall}
+                label={`Llamar al ${EMERGENCY_NUMBER}`}
+                sublabel="Línea de emergencias"
+                tone="danger"
+              />
+            </motion.div>
+          </div>
+        </header>
+
+        {/* ───────── CONTENIDO ───────── */}
+        <div className="relative mx-auto -mt-10 max-w-6xl space-y-4 px-4 pb-10 sm:-mt-12 sm:space-y-5 sm:px-6">
           {profile.emergency_note && (
             <motion.div
               variants={item}
               role="note"
-              className="flex items-start gap-3 rounded-2xl border border-amber-300/70 bg-amber-50 p-3.5 sm:p-4"
+              className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-card"
             >
-              <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                 <Bell className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -605,87 +601,114 @@ export const PublicEmergency = () => {
             </motion.div>
           )}
 
-          {hasVitals && (
-            <SectionCard icon={Stethoscope} title="Datos médicos">
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-                {medical.allergies && (
-                  <div className="sm:col-span-2 lg:col-span-1">
-                    <StatItem icon={AlertTriangle} label="Alergias" value={medical.allergies} tone="amber" alert />
-                  </div>
+          <div className={`grid gap-4 sm:gap-5 lg:items-start lg:gap-6 ${gridCols}`}>
+            {/* Columna 1 · Contactos */}
+            {showCol1 && (
+              <div className="space-y-4 sm:space-y-5">
+                {hasContacts && (
+                  <SectionCard
+                    icon={Users}
+                    title="Contactos"
+                    aside={
+                      <span className="rounded-full bg-brand-500/10 px-2.5 py-0.5 text-xs font-bold text-brand-600">
+                        {contacts.length}
+                      </span>
+                    }
+                  >
+                    <div className="space-y-3">
+                      {orderedContacts.map((c, i) => (
+                        <ContactCard key={c.id ?? i} c={c} displayName={displayName} isPrimary={c === primaryContact} />
+                      ))}
+                    </div>
+                  </SectionCard>
                 )}
-                {medical.medical_conditions && (
-                  <StatItem icon={Stethoscope} label="Condiciones médicas" value={medical.medical_conditions} tone="sky" />
+
+                {isEmpty && (
+                  <motion.div variants={item} className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-text-secondary shadow-card">
+                    <AlertCircle className="mx-auto mb-3 h-6 w-6 opacity-50" aria-hidden="true" />
+                    <p>El titular no ha compartido información pública.</p>
+                    <p className="mt-2 text-xs">Si es una emergencia, llama al {EMERGENCY_NUMBER}.</p>
+                  </motion.div>
                 )}
-                {medical.medications && (
-                  <StatItem icon={Pill} label="Medicamentos" value={medical.medications} tone="emerald" />
-                )}
-                {medical.medical_devices && (
-                  <StatItem icon={Settings} label="Dispositivos médicos" value={medical.medical_devices} tone="gray" />
-                )}
-                {isPregnant && <StatItem icon={Baby} label="Embarazo" value="Sí" tone="pink" />}
               </div>
-            </SectionCard>
-          )}
-
-          {/* 5) LLAMAR AL 123 */}
-          <motion.div variants={item} ref={quickRef}>
-            <QuickActionButton
-              href={`tel:${EMERGENCY_NUMBER}`}
-              icon={PhoneCall}
-              label={`Llamar al ${EMERGENCY_NUMBER}`}
-              sublabel="Línea de emergencias"
-              value={EMERGENCY_NUMBER}
-              tone="rose"
-            />
-          </motion.div>
-        </div>
-
-        {/* ───────── COLUMNA 3 · Información complementaria ───────── */}
-        {hasExtra && (
-          <div className="space-y-3 sm:space-y-4">
-            {profile.additional_info && (
-              <SectionCard icon={FileText} title="Información adicional">
-                <p className="break-words rounded-xl border border-border bg-brand-50/50 p-3.5 text-sm leading-relaxed text-neutral-900">
-                  {profile.additional_info}
-                </p>
-              </SectionCard>
             )}
 
-            {hasOther && (
-              <SectionCard icon={IdCard} title="Otros datos">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {profile.date_of_birth && (
-                    <StatItem compact icon={Calendar} label="Fecha de nacimiento" value={dob.text} />
-                  )}
-                  {profile.document_number && (
-                    <StatItem compact icon={IdCard} label="Documento" value={profile.document_number} />
-                  )}
-                  {profile.insurance_company && (
-                    <StatItem compact icon={Shield} label="Seguro médico" value={profile.insurance_company} tone="blue" />
-                  )}
-                  {profile.insurance_policy_number && (
-                    <StatItem compact icon={IdCard} label="Póliza de seguro" value={profile.insurance_policy_number} tone="blue" />
-                  )}
-                  {profile.primary_doctor_name && (
-                    <StatItem compact icon={User} label="Médico tratante" value={profile.primary_doctor_name} tone="emerald" />
-                  )}
-                  {profile.primary_doctor_phone && (
-                    <StatItem compact icon={Phone} label="Teléfono del médico" value={profile.primary_doctor_phone} tone="emerald" />
-                  )}
-                  {hasHeight && (
-                    <StatItem compact icon={Ruler} label="Estatura" value={`${medical.height_cm} cm`} tone="blue" />
-                  )}
-                  {hasWeight && (
-                    <StatItem compact icon={Scale} label="Peso" value={`${medical.weight_kg} kg`} tone="indigo" />
-                  )}
-                </div>
-              </SectionCard>
+            {/* Columna 2 · Datos médicos */}
+            {hasVitals && (
+              <div className="space-y-4 sm:space-y-5">
+                <SectionCard icon={Stethoscope} title="Datos médicos">
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                    {medical.allergies && (
+                      <div className="sm:col-span-2 lg:col-span-1">
+                        <StatItem icon={AlertTriangle} label="Alergias" value={medical.allergies} alert />
+                      </div>
+                    )}
+                    {medical.medical_conditions && (
+                      <StatItem icon={Stethoscope} label="Condiciones médicas" value={medical.medical_conditions} />
+                    )}
+                    {medical.medications && <StatItem icon={Pill} label="Medicamentos" value={medical.medications} />}
+                    {medical.medical_devices && (
+                      <StatItem icon={Settings} label="Dispositivos médicos" value={medical.medical_devices} />
+                    )}
+                    {isPregnant && <StatItem icon={Baby} label="Embarazo" value="Sí" />}
+                  </div>
+                </SectionCard>
+              </div>
+            )}
+
+            {/* Columna 3 · Información complementaria */}
+            {hasExtra && (
+              <div className="space-y-4 sm:space-y-5">
+                {profile.additional_info && (
+                  <SectionCard icon={FileText} title="Información adicional">
+                    <p className="break-words rounded-xl border border-border bg-brand-50/50 p-3.5 text-base leading-relaxed text-neutral-900">
+                      {profile.additional_info}
+                    </p>
+                  </SectionCard>
+                )}
+
+                {hasOther && (
+                  <SectionCard icon={IdCard} title="Otros datos">
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      {profile.date_of_birth && <StatItem compact icon={Calendar} label="Fecha de nacimiento" value={dob.text} />}
+                      {profile.document_number && <StatItem compact icon={IdCard} label="Documento" value={profile.document_number} />}
+                      {profile.insurance_company && <StatItem compact icon={Shield} label="Seguro médico" value={profile.insurance_company} />}
+                      {profile.insurance_policy_number && (
+                        <StatItem compact icon={IdCard} label="Póliza de seguro" value={profile.insurance_policy_number} />
+                      )}
+                      {profile.primary_doctor_name && <StatItem compact icon={User} label="Médico tratante" value={profile.primary_doctor_name} />}
+                      {profile.primary_doctor_phone && (
+                        <StatItem
+                          compact
+                          icon={Phone}
+                          label="Teléfono del médico"
+                          value={profile.primary_doctor_phone}
+                          href={`tel:${cleanPhone(profile.primary_doctor_phone)}`}
+                        />
+                      )}
+                      {hasHeight && <StatItem compact icon={Ruler} label="Estatura" value={`${medical.height_cm} cm`} />}
+                      {hasWeight && <StatItem compact icon={Scale} label="Peso" value={`${medical.weight_kg} kg`} />}
+                    </div>
+                  </SectionCard>
+                )}
+              </div>
             )}
           </div>
-        )}
+
+          {/* Aviso y puerta de entrada a la marca */}
+          <motion.footer variants={item} className="rounded-2xl border border-border bg-white p-4 text-center shadow-card sm:p-5">
+            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-text-secondary">
+              Esta información la compartió su titular con Tu QR te Cuida. Es una herramienta de apoyo: no reemplaza a los
+              servicios oficiales de emergencia. Si es urgente, llama al {EMERGENCY_NUMBER}.
+            </p>
+            <Link to="/" className="focus-ring mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-brand-500 hover:text-brand-600">
+              Conoce Tu QR te Cuida <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </motion.footer>
+        </div>
       </motion.div>
 
-      {/* Barra fija en móvil: aparece cuando las acciones rápidas ya no se ven */}
+      {/* Barra fija en móvil: aparece cuando los botones de llamada ya no se ven */}
       <AnimatePresence>
         {showBar && (
           <motion.div
@@ -695,23 +718,17 @@ export const PublicEmergency = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 90, opacity: 0 }}
             transition={{ duration: 0.3, ease: EASE }}
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-neutral-950/90 px-3 pt-3 backdrop-blur-xl sm:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/95 px-3 pt-3 shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl sm:hidden"
             style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
           >
             <div className="mx-auto flex max-w-3xl gap-2">
-              <QuickActionButton
-                variant="bar"
-                href={`tel:${EMERGENCY_NUMBER}`}
-                icon={PhoneCall}
-                label={`Llamar al ${EMERGENCY_NUMBER}`}
-                tone="rose"
-              />
+              <CallButton variant="bar" href={`tel:${EMERGENCY_NUMBER}`} icon={PhoneCall} label={`Llamar al ${EMERGENCY_NUMBER}`} tone="danger" />
               {primaryPhone && (
-                <QuickActionButton
+                <CallButton
                   variant="bar"
                   href={`tel:${cleanPhone(primaryPhone)}`}
                   icon={Phone}
-                  label="Contacto"
+                  label={primaryFirstName ? `Llamar a ${primaryFirstName}` : 'Contacto'}
                   tone="brand"
                 />
               )}
