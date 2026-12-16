@@ -92,6 +92,8 @@ const fmtDate = (d) =>
   d ? new Date(d).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const fmtDay = (d) =>
   d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+const fmtDateTime = (d) =>
+  d ? new Date(d).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
 const publicUrl = (v) => `${window.location.origin}/e/${v}`;
 
 const parseMeta = (m) => {
@@ -272,9 +274,9 @@ const QrCard = ({
             <p className="truncate font-mono text-sm font-semibold text-neutral-900" title={qr.value}>
               <CodeLabel value={qr.value} />
             </p>
-            <p className="mt-1 flex items-center gap-1 text-xs text-text-secondary">
-              <Clock size={12} aria-hidden="true" /> Creado {fmtDay(qr.created_at)}
-            </p>
+              <p className="mt-1 flex items-center gap-1 text-xs text-text-secondary">
+                <Clock size={12} aria-hidden="true" /> Creado {fmtDateTime(qr.created_at)}
+              </p>
           </div>
           <label
             className="-m-1.5 flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-brand-500/10"
@@ -372,6 +374,8 @@ export const AdminQrInventory = () => {
   const [q, setQ] = useState(initialQ);
   const [view, setView] = useState(() => (VIEWS.some((v) => v.id === params.get('vista')) ? params.get('vista') : 'all'));
   const [print, setPrint] = useState(() => (PRINT_STATUS[params.get('impresion')] ? params.get('impresion') : ''));
+  const [createdFrom, setCreatedFrom] = useState('');
+  const [createdTo, setCreatedTo] = useState('');
   const [page, setPage] = useState(1);
   const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -450,6 +454,8 @@ export const AdminQrInventory = () => {
       const query = { ...VIEWS.find((v) => v.id === view).params, page, limit: PAGE_SIZE };
       if (q) query.q = q;
       if (print) query.print_status = print;
+      if (createdFrom) query.created_from = createdFrom;
+      if (createdTo) query.created_to = createdTo;
       const { data } = await api.get('/admin/qrs', { params: query });
       if (reqId !== listReq.current) return;
       const list = (data.qrs || []).filter(Boolean);
@@ -469,7 +475,7 @@ export const AdminQrInventory = () => {
     } finally {
       if (reqId === listReq.current) setLoading(false);
     }
-  }, [q, view, print, page]);
+  }, [q, view, print, page, createdFrom, createdTo]);
 
   useEffect(() => {
     const t = setTimeout(loadQrs, 0);
@@ -548,7 +554,7 @@ export const AdminQrInventory = () => {
     setPage(n);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const hasFilters = !!(input || view !== 'all' || print);
+  const hasFilters = !!(input || view !== 'all' || print || createdFrom || createdTo);
   const clearFilters = () => { setInput(''); setQ(''); setView('all'); setPrint(''); setPage(1); };
 
   /* Selección (todos los QR se pueden seleccionar para exportar; solo los no vinculados para modificar) */
@@ -906,6 +912,24 @@ export const AdminQrInventory = () => {
           <option value="">Toda la impresión</option>
           {Object.entries(PRINT_STATUS).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}
         </select>
+        <div className="flex items-center gap-2 hidden sm:flex">
+          <label className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Creado desde</label>
+          <input
+            type="date"
+            value={createdFrom}
+            onChange={(e) => { setCreatedFrom(e.target.value); setPage(1); }}
+            aria-label="Creado desde"
+            className="input !text-xs !py-1.5 sm:!w-48"
+          />
+          <label className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">hasta</label>
+          <input
+            type="date"
+            value={createdTo}
+            onChange={(e) => { setCreatedTo(e.target.value); setPage(1); }}
+            aria-label="Creado hasta"
+            className="input !text-xs !py-1.5 sm:!w-48"
+          />
+        </div>
         {hasFilters && (
           <button type="button" onClick={clearFilters} className="btn-ghost flex-none px-3 py-2 text-sm animate-fade-in">
             <X size={16} aria-hidden="true" /> Quitar filtros

@@ -81,14 +81,14 @@ export const FAQ = () => {
   }, [isAuthenticated]);
 
   // Elegir preguntas adicionales según estado.
-  let extraFaqs = [];
-  if (!isAuthenticated) {
-    extraFaqs = loggedOutFaqs;
-  } else if (hasQr === false) {
-    extraFaqs = loggedInNoQrFaqs;
-  } else {
-    extraFaqs = loggedInHasQrFaqs;
-  }
+  const extraFaqs = useMemo(() => {
+    if (!isAuthenticated) {
+      return loggedOutFaqs;
+    } else if (hasQr === false) {
+      return loggedInNoQrFaqs;
+    }
+    return loggedInHasQrFaqs;
+  }, [isAuthenticated, hasQr]);
 
   const allFaqs = useMemo(() => [...faqs, ...extraFaqs], [extraFaqs]);
 

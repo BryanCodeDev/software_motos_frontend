@@ -60,11 +60,8 @@ export const Login = () => {
       toast.success('Sesión iniciada');
       navigate(routes.dashboard);
     } catch (error) {
-      try {
-        showApiError(error);
-      } catch (err) {
-        toast.error(err.message || 'Correo o contraseña incorrectos');
-      }
+      const message = showApiError(error) || 'Correo o contraseña incorrectos';
+      toast.error(message);
     } finally {
       setLoading(false);
     }

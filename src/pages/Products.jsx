@@ -198,7 +198,7 @@ export const Products = () => {
                   Elige entre {STICKER_DESIGNS.length} diseños
                 </h2>
                 <ul className={`-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 ${hideScrollbar}`}>
-                  {STICKER_DESIGNS.map((design) => {
+                  {STICKER_DESIGNS.filter((d) => !d.adminOnly).map((design) => {
                     const color = colorsByDesign[design.id] || design.variants[0].color;
                     const variant = getVariant(design.id, color) || design.variants[0];
                     const isSelected = selected.designId === design.id;

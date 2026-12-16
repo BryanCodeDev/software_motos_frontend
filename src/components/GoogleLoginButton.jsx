@@ -38,7 +38,7 @@ export const GoogleLoginButton = ({ onSuccess }) => {
         logo_alignment: 'center',
       }
     );
-  }, []);
+  }, [googleLogin, toast, onSuccess]);
 
   return (
     <div id="google-button" />

@@ -568,7 +568,7 @@ export const OrdersPage = () => {
             <p className="text-sm text-text-secondary">Pack de {STICKER_QUANTITY} stickers con el mismo diseño:{' '}<span className="font-semibold text-neutral-900">{stickerPrice || 'Consulta el catálogo'}</span>. Al pagar, tu QR de emergencia se activa automáticamente.</p>
             {buyError && <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{buyError}</div>}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Diseño del sticker">
-              {STICKER_DESIGNS.map((design) => <DesignCard key={design.id} design={design} selected={selectedDesignId} color={colorsByDesign[design.id]} onSelect={handleSelect} onColorChange={(did, c) => handleSelect(did, c)} />)}
+              {STICKER_DESIGNS.filter((d) => !d.adminOnly).map((design) => <DesignCard key={design.id} design={design} selected={selectedDesignId} color={colorsByDesign[design.id]} onSelect={handleSelect} onColorChange={(did, c) => handleSelect(did, c)} />)}
             </div>
             <div className="flex justify-end">
               <button type="button" onClick={goToShipping} disabled={!selectedDesignId || buyLoading} className="btn-primary px-6 py-2.5 text-sm">{buyLoading ? (<><Loader2 size={16} className="animate-spin" aria-hidden="true" /> Creando…</>) : (<><ArrowRight size={16} aria-hidden="true" /> Continuar</>)}</button>

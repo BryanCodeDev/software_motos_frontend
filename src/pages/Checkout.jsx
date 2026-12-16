@@ -74,6 +74,9 @@ const TYPE_LABEL = {
 
 const panel = 'rounded-2xl border border-border bg-white shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]';
 
+const FieldError = ({ formErrors, name }) =>
+  formErrors[name] ? <p className="mt-1 text-xs font-medium text-rose-700">{formErrors[name]}</p> : null;
+
 export const Checkout = () => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -376,8 +379,6 @@ export const Checkout = () => {
   const currentIdx = Math.max(0, flowSteps.findIndex((st) => st.id === step));
 
   const fieldCls = (key) => `input !text-base ${formErrors[key] ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500' : ''}`;
-  const FieldError = ({ name }) =>
-    formErrors[name] ? <p className="mt-1 text-xs font-medium text-rose-700">{formErrors[name]}</p> : null;
   const labelCls = 'flex items-center gap-2 text-sm font-medium text-neutral-900/90';
   const actionsCls = 'flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between';
   const stepMotion = {
@@ -614,29 +615,29 @@ export const Checkout = () => {
                       Nombre completo <span className="text-rose-600" aria-hidden="true">*</span>
                     </label>
                     <input id="ship-name" type="text" autoComplete="name" value={address.fullName} onChange={(e) => handleAddressChange('fullName', e.target.value)} placeholder="Juan Pérez" className={fieldCls('fullName')} aria-invalid={Boolean(formErrors.fullName)} />
-                    <FieldError name="fullName" />
+                    <FieldError formErrors={formErrors} name="fullName" />
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="ship-phone" className={labelCls}>Teléfono <span className="text-rose-600" aria-hidden="true">*</span></label>
                     <input id="ship-phone" type="tel" inputMode="tel" autoComplete="tel" value={address.phone} onChange={(e) => handleAddressChange('phone', e.target.value)} placeholder="300 123 4567" className={fieldCls('phone')} aria-invalid={Boolean(formErrors.phone)} />
-                    <FieldError name="phone" />
+                    <FieldError formErrors={formErrors} name="phone" />
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="ship-address" className={labelCls}>Dirección <span className="text-rose-600" aria-hidden="true">*</span></label>
                   <input id="ship-address" type="text" autoComplete="street-address" value={address.address} onChange={(e) => handleAddressChange('address', e.target.value)} placeholder="Calle 10 # 20-30" className={fieldCls('address')} aria-invalid={Boolean(formErrors.address)} />
-                  <FieldError name="address" />
+                  <FieldError formErrors={formErrors} name="address" />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label htmlFor="ship-city" className={labelCls}>Ciudad <span className="text-rose-600" aria-hidden="true">*</span></label>
                     <input id="ship-city" type="text" autoComplete="address-level2" value={address.city} onChange={(e) => handleAddressChange('city', e.target.value)} placeholder="Bogotá" className={fieldCls('city')} aria-invalid={Boolean(formErrors.city)} />
-                    <FieldError name="city" />
+                    <FieldError formErrors={formErrors} name="city" />
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="ship-dept" className={labelCls}>Departamento <span className="text-rose-600" aria-hidden="true">*</span></label>
                     <input id="ship-dept" type="text" autoComplete="address-level1" value={address.department} onChange={(e) => handleAddressChange('department', e.target.value)} placeholder="Cundinamarca" className={fieldCls('department')} aria-invalid={Boolean(formErrors.department)} />
-                    <FieldError name="department" />
+                    <FieldError formErrors={formErrors} name="department" />
                   </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">

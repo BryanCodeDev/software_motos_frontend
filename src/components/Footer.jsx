@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ShieldCheck, ArrowUp, ArrowRight, MessageCircle, QrCode, Home, Package, ScanLine, Info, Mail,
   Lock, FileText, LayoutDashboard, ShoppingBag, LogIn, UserPlus, Compass, LifeBuoy, UserRound,
-  Youtube, X, Instagram, Tiktok, Facebook, Share2,
+  Youtube, X, Instagram, Facebook, Share2,
 } from 'lucide-react';
 import { routes } from '../utils/routes';
 import { useAuth } from '../contexts/useAuth';

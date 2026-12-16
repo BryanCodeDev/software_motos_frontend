@@ -8,7 +8,7 @@ const LEVELS = [
   { label: 'Excelente', bar: 'bg-green-600', text: 'text-green-700' },
 ];
 
-export const getStrength = (p) => {
+const getStrength = (p) => {
   if (!p) return 0;
   let s = 0;
   if (p.length >= 8) s++;

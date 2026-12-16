@@ -55,7 +55,7 @@ const featured = FEATURED_PLANS.map((name) => productPlans.find((p) => p.name ==
 const homePlans = featured.length === FEATURED_PLANS.length ? featured : productPlans.slice(0, 2);
 
 /* Diseños reales de stickers (los mismos del catálogo), máximo 4 en el inicio. */
-const stickerPreview = (STICKER_DESIGNS || []).slice(0, 4).map((design) => ({
+const stickerPreview = ((STICKER_DESIGNS || []).filter((d) => !d.adminOnly)).slice(0, 4).map((design) => ({
   design,
   variant: design.variants?.[0],
 }));

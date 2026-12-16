@@ -107,11 +107,8 @@ export const Register = () => {
       toast.success('¡Cuenta creada! Ahora completa tu perfil');
       navigate(routes.dashboard);
     } catch (error) {
-      try {
-        showApiError(error);
-      } catch (err) {
-        toast.error(err.message || 'No pudimos crear tu cuenta. Intenta de nuevo.');
-      }
+      const message = showApiError(error) || 'No pudimos crear tu cuenta. Intenta de nuevo.';
+      toast.error(message);
     } finally {
       setLoading(false);
     }
