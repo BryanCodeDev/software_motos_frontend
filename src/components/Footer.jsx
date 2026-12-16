@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ShieldCheck, ArrowUp, ArrowRight, MessageCircle, QrCode, Home, Package, ScanLine, Info, Mail,
   Lock, FileText, LayoutDashboard, ShoppingBag, LogIn, UserPlus, Compass, LifeBuoy, UserRound,
+  Youtube, X, Instagram, Tiktok, Facebook, Share2,
 } from 'lucide-react';
 import { routes } from '../utils/routes';
 import { useAuth } from '../contexts/useAuth';
@@ -12,6 +13,14 @@ const EASE = [0.22, 1, 0.36, 1];
 
 const linkClass =
   'group inline-flex min-h-[40px] items-center gap-2 text-white/70 transition-all duration-200 hover:translate-x-0.5 hover:text-white focus-visible:text-white focus-visible:outline-none focus-visible:underline';
+
+const SOCIALS = [
+  { name: 'YouTube', href: 'https://www.youtube.com/@TuQRTeCuida', icon: Youtube },
+  { name: 'X', href: 'https://x.com/TuQRTeCuida', icon: X },
+  { name: 'Instagram', href: 'https://www.instagram.com/tuqrtecuida/', icon: Instagram },
+  { name: 'TikTok', href: 'https://www.tiktok.com/@tuqrtecuida_?lang=es', icon: Tiktok },
+  { name: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61596759537102', icon: Facebook },
+];
 
 const Eyebrow = ({ icon: Icon, children }) => (
   <h3 className="mb-3 flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-white">
@@ -48,6 +57,11 @@ export const Footer = () => {
         { label: 'Términos y condiciones', to: routes.terms, icon: FileText },
         { label: 'Política de privacidad', to: routes.privacyPolicy, icon: Lock },
       ],
+    },
+    {
+      title: 'Síguenos',
+      icon: Share2,
+      links: SOCIALS,
     },
     {
       title: 'Tu cuenta',
@@ -142,12 +156,24 @@ export const Footer = () => {
               <div key={col.title} className={col.wide ? 'col-span-2 sm:col-span-1' : ''}>
                 <Eyebrow icon={col.icon}>{col.title}</Eyebrow>
                 <ul className={col.wide ? 'grid grid-cols-2 gap-x-4 sm:block' : ''}>
-                  {col.links.map(({ label, to, icon: Icon }) => (
+                  {col.links.map(({ label, to, href, icon: Icon }) => (
                     <li key={label}>
-                      <Link to={to} className={linkClass}>
-                        <Icon size={14} className="flex-none text-brand-300/80 transition-colors group-hover:text-brand-300" aria-hidden="true" />
-                        {label}
-                      </Link>
+                      {to ? (
+                        <Link to={to} className={linkClass}>
+                          <Icon size={14} className="flex-none text-brand-300/80 transition-colors group-hover:text-brand-300" aria-hidden="true" />
+                          {label}
+                        </Link>
+                      ) : (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={linkClass}
+                        >
+                          <Icon size={14} className="flex-none text-brand-300/80 transition-colors group-hover:text-brand-300" aria-hidden="true" />
+                          {label}
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>

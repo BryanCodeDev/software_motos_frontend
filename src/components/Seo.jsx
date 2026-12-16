@@ -75,9 +75,11 @@ const localBusinessJsonLd = (extra = {}) => ({
     availableLanguage: ['es', 'en'],
   },
   sameAs: [
-    'https://instagram.com/tuqrcuida',
-    'https://facebook.com/tuqrcuida',
-    'https://twitter.com/tuqrcuida',
+    'https://www.youtube.com/@TuQRTeCuida',
+    'https://x.com/TuQRTeCuida',
+    'https://www.instagram.com/tuqrtecuida/',
+    'https://www.tiktok.com/@tuqrtecuida_?lang=es',
+    'https://www.facebook.com/profile.php?id=61596759537102',
     'https://wa.me/573000000000',
   ],
   founder: {
