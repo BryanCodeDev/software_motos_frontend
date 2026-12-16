@@ -18,7 +18,6 @@ const SOCIALS = [
   { name: 'YouTube', href: 'https://www.youtube.com/@TuQRTeCuida', icon: Youtube },
   { name: 'X', href: 'https://x.com/TuQRTeCuida', icon: X },
   { name: 'Instagram', href: 'https://www.instagram.com/tuqrtecuida/', icon: Instagram },
-  { name: 'TikTok', href: 'https://www.tiktok.com/@tuqrtecuida_?lang=es', icon: Tiktok },
   { name: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61596759537102', icon: Facebook },
 ];
 
