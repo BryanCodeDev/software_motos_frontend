@@ -14,10 +14,29 @@ const EASE = [0.22, 1, 0.36, 1];
 const linkClass =
   'group inline-flex min-h-[40px] items-center gap-2 text-white/70 transition-all duration-200 hover:translate-x-0.5 hover:text-white focus-visible:text-white focus-visible:outline-none focus-visible:underline';
 
+const TiktokIcon = ({ size = 14, color = 'currentColor' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="2" y="6" width="20" height="12" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <path d="M17.5 17.5a2.3 2.3 0 0 1-3.4 0" />
+  </svg>
+);
+
 const SOCIALS = [
   { name: 'YouTube', href: 'https://www.youtube.com/@TuQRTeCuida', icon: Youtube },
   { name: 'X', href: 'https://x.com/TuQRTeCuida', icon: X },
   { name: 'Instagram', href: 'https://www.instagram.com/tuqrtecuida/', icon: Instagram },
+  { name: 'TikTok', href: 'https://www.tiktok.com/@tuqrtecuida_?lang=es', icon: TiktokIcon },
   { name: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61596759537102', icon: Facebook },
 ];
 

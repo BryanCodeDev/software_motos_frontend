@@ -74,11 +74,8 @@ export const Contact = () => {
       setForm({ name: '', email: '', subject: '', message: '' });
       toast.success('Mensaje enviado correctamente');
     } catch (error) {
-      try {
-        showApiError(error);
-      } catch (err) {
-        toast.error(err.message || 'No pudimos enviar tu mensaje. Revisa tu conexión e inténtalo de nuevo.');
-      }
+      const message = showApiError(error) || 'No pudimos enviar tu mensaje. Revisa tu conexión e inténtalo de nuevo.';
+      toast.error(message);
     } finally {
       setLoading(false);
     }

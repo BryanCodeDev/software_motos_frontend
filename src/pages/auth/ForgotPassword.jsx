@@ -38,11 +38,8 @@ export const ForgotPassword = () => {
       setSent(true);
       toast.success('Si el correo está registrado, recibirás el enlace');
     } catch (error) {
-      try {
-        showApiError(error);
-      } catch (err) {
-        toast.error(err.message || 'No pudimos procesar la solicitud. Intenta de nuevo.');
-      }
+      const message = showApiError(error) || 'No pudimos procesar la solicitud. Intenta de nuevo.';
+      toast.error(message);
     } finally {
       setLoading(false);
     }

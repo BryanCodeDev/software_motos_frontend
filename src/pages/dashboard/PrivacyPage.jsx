@@ -178,7 +178,8 @@ export const PrivacyPage = () => {
       setDirty(false);
       toastRef.current.success('Privacidad guardada');
     } catch (error) {
-      try { showApiError(error); } catch (err) { toastRef.current.error(err?.message || 'No pudimos guardar los cambios.'); }
+      const message = showApiError(error) || 'No pudimos guardar los cambios.';
+      toastRef.current.error(message);
     } finally {
       setSaving(false);
     }

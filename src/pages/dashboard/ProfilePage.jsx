@@ -295,8 +295,10 @@ export const ProfilePage = () => {
       setForm(nextForm); snapshotRef.current = { form: nextForm, photo: nextPhoto }; setErrors({}); setDirty(false);
       await refreshUser();
       toast.success('Perfil guardado');
-    } catch (error) { try { showApiError(error); } catch (err) { toast.error(err?.message || 'No pudimos guardar tu perfil. Intenta de nuevo.'); } }
-    finally { setSaving(false); }
+    } catch (error) {
+      const message = showApiError(error) || 'No pudimos guardar tu perfil. Intenta de nuevo.';
+      toast.error(message);
+    } finally { setSaving(false); }
   };
 
   /* ── Estado: Mis perfiles ── */

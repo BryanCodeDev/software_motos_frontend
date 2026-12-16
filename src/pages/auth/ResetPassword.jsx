@@ -95,11 +95,8 @@ export const ResetPassword = () => {
     } catch (error) {
       // Token vencido o usado: aviso fijo con salida clara. Otros errores (p. ej. contraseña débil) se muestran como toast.
       if (isTokenError(error)) setExpired(true);
-      try {
-        showApiError(error);
-      } catch (err) {
-        toast.error(err.message || 'El enlace venció o ya se usó. Pide uno nuevo.');
-      }
+      const message = showApiError(error) || 'El enlace venció o ya se usó. Pide uno nuevo.';
+      toast.error(message);
     } finally {
       submitting.current = false;
       setLoading(false);

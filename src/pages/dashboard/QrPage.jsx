@@ -252,11 +252,8 @@ export const QrPage = () => {
       window.location.href = prefRes.data.init_point;
     } catch (error) {
       setActing(false);
-      try {
-        showApiError(error);
-      } catch (err) {
-        toast.error(err?.message || 'No se pudo iniciar el pago');
-      }
+      const message = showApiError(error) || 'No se pudo iniciar el pago';
+      toast.error(message);
     }
   };
 

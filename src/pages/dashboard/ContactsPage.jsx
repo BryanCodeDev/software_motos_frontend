@@ -152,11 +152,8 @@ export const ContactsPage = () => {
       await loadContacts();
       toast.success(wasEditing ? 'Contacto actualizado' : 'Contacto guardado');
     } catch (error) {
-      try {
-        showApiError(error);
-      } catch (err) {
-        toast.error(err?.message || 'No se pudo guardar el contacto');
-      }
+      const message = showApiError(error) || 'No se pudo guardar el contacto';
+      toast.error(message);
     } finally {
       setSaving(false);
     }
