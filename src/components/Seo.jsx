@@ -28,12 +28,15 @@ const imageType = (src) => {
 const breadcrumbsJsonLd = (items) => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
-  itemListElement: items.map((item, i) => ({
-    '@type': 'ListItem',
-    position: i + 1,
-    name: item.name,
-    item: item.url || `${SITE_URL}`,
-  })),
+  itemListElement: items.map((item, i) => {
+    const url = item.url ? (item.url.startsWith('http') ? item.url : `${SITE_URL}${item.url}`) : SITE_URL;
+    return {
+      '@type': 'ListItem',
+      position: i + 1,
+      name: item.name,
+      item: url,
+    };
+  }),
 });
 
 const localBusinessJsonLd = (extra = {}) => ({
