@@ -216,7 +216,6 @@ const Seo = ({
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={fullDescription} />
       <meta property="og:locale" content="es_CO" />
-      <meta property="og:locale:alternate" content="es_ES" />
       <meta property="og:url" content={canonical} />
       <meta property="og:image" content={ogImage} />
       <meta property="og:image:secure_url" content={ogImage} />
@@ -239,8 +238,6 @@ const Seo = ({
       <meta name="whatsapp:image" content={ogImage} />
 
       {!noindex && <link rel="canonical" href={canonical} />}
-      {!noindex && <link rel="alternate" hrefLang="es-CO" href={canonical} />}
-      {!noindex && <link rel="alternate" hrefLang="x-default" href={canonical} />}
       <link rel="icon" type="image/x-icon" href="/favicon.ico" />
       <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
