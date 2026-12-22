@@ -5,6 +5,7 @@ import {
   Phone, Mail, AlertCircle, Droplet, AlertTriangle, ArrowRight,
   FileText, Bell, Stethoscope, Pill, MessageCircle, User, Users,
   Share2, Check, PhoneCall, Calendar, Ruler, Scale, Baby, Settings, Shield, IdCard, RefreshCw,
+  Briefcase, Building,
 } from 'lucide-react';
 import api from '../../api/client';
 import Seo from '../../components/Seo';
@@ -480,6 +481,9 @@ export const PublicEmergency = () => {
   const gridCols = colCount >= 3 ? 'lg:grid-cols-3' : colCount === 2 ? 'lg:grid-cols-2' : '';
   const hasHeroAlerts = Boolean(profile.blood_type || medical.allergies || isPregnant);
 
+  const isBusiness = profile.profile_modality === 'business';
+  const business = profile.business || {};
+
   return (
     <Shell withBar>
       <motion.div variants={container} initial="hidden" animate="show">
@@ -601,47 +605,43 @@ export const PublicEmergency = () => {
             </motion.div>
           )}
 
-          <div className={`grid gap-4 sm:gap-5 lg:items-start lg:gap-6 ${gridCols}`}>
-            {/* Columna 1 · Contactos */}
-            {showCol1 && (
+          {isBusiness ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-4 sm:space-y-5">
-                {hasContacts && (
-                  <SectionCard
-                    icon={Users}
-                    title="Contactos"
-                    aside={
-                      <span className="rounded-full bg-brand-500/10 px-2.5 py-0.5 text-xs font-bold text-brand-600">
-                        {contacts.length}
-                      </span>
-                    }
-                  >
-                    <div className="space-y-3">
-                      {orderedContacts.map((c, i) => (
-                        <ContactCard key={c.id ?? i} c={c} displayName={displayName} isPrimary={c === primaryContact} />
-                      ))}
-                    </div>
-                  </SectionCard>
-                )}
-
-                {isEmpty && (
-                  <motion.div variants={item} className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-text-secondary shadow-card">
-                    <AlertCircle className="mx-auto mb-3 h-6 w-6 opacity-50" aria-hidden="true" />
-                    <p>El titular no ha compartido información pública.</p>
-                    <p className="mt-2 text-xs">Si es una emergencia, llama al {EMERGENCY_NUMBER}.</p>
-                  </motion.div>
-                )}
+                <SectionCard icon={IdCard} title="Identificación">
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {profile.display_name && <StatItem icon={User} label="Nombre completo" value={profile.display_name} />}
+                    {business.company_name && <StatItem icon={Building} label="Empresa" value={business.company_name} />}
+                    {business.job_title && <StatItem icon={Briefcase} label="Cargo o función" value={business.job_title} />}
+                    {business.department && <StatItem icon={Briefcase} label="Área o departamento" value={business.department} />}
+                  </div>
+                </SectionCard>
               </div>
-            )}
-
-            {/* Columna 2 · Datos médicos */}
-            {hasVitals && (
               <div className="space-y-4 sm:space-y-5">
-                <SectionCard icon={Stethoscope} title="Datos médicos">
+                <SectionCard icon={Briefcase} title="Información operativa">
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {business.mobile_phone && (
+                      <StatItem
+                        icon={Phone}
+                        label="Número móvil"
+                        value={business.mobile_phone}
+                        href={`tel:${cleanPhone(business.mobile_phone)}`}
+                      />
+                    )}
+                    {business.vehicle_plate && <StatItem icon={IdCard} label="Placa del vehículo" value={business.vehicle_plate} />}
+                    {business.vehicle_type && <StatItem icon={Briefcase} label="Tipo de vehículo" value={business.vehicle_type} />}
+                    {business.vehicle_internal_id && (
+                      <StatItem icon={IdCard} label="Identificación interna del vehículo" value={business.vehicle_internal_id} />
+                    )}
+                  </div>
+                </SectionCard>
+              </div>
+              <div className="space-y-4 sm:space-y-5">
+                <SectionCard icon={AlertTriangle} title="Información de emergencia">
                   <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                    {profile.blood_type && <StatItem icon={Droplet} label="Grupo sanguíneo" value={profile.blood_type} />}
                     {medical.allergies && (
-                      <div className="sm:col-span-2 lg:col-span-1">
-                        <StatItem icon={AlertTriangle} label="Alergias" value={medical.allergies} alert />
-                      </div>
+                      <StatItem icon={AlertTriangle} label="Alergias" value={medical.allergies} alert />
                     )}
                     {medical.medical_conditions && (
                       <StatItem icon={Stethoscope} label="Condiciones médicas" value={medical.medical_conditions} />
@@ -652,48 +652,116 @@ export const PublicEmergency = () => {
                     )}
                     {isPregnant && <StatItem icon={Baby} label="Embarazo" value="Sí" />}
                   </div>
+                  {contacts.length > 0 && (
+                    <div className="mt-4">
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-neutral-900">
+                        Contactos de emergencia
+                      </p>
+                      <div className="space-y-3">
+                        {orderedContacts.map((c, i) => (
+                          <ContactCard key={c.id ?? i} c={c} displayName={displayName} isPrimary={c === primaryContact} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </SectionCard>
               </div>
-            )}
+            </div>
+          ) : (
+            <div className={`grid gap-4 sm:gap-5 lg:items-start lg:gap-6 ${gridCols}`}>
+              {/* Columna 1 · Contactos */}
+              {showCol1 && (
+                <div className="space-y-4 sm:space-y-5">
+                  {hasContacts && (
+                    <SectionCard
+                      icon={Users}
+                      title="Contactos"
+                      aside={
+                        <span className="rounded-full bg-brand-500/10 px-2.5 py-0.5 text-xs font-bold text-brand-600">
+                          {contacts.length}
+                        </span>
+                      }
+                    >
+                      <div className="space-y-3">
+                        {orderedContacts.map((c, i) => (
+                          <ContactCard key={c.id ?? i} c={c} displayName={displayName} isPrimary={c === primaryContact} />
+                        ))}
+                      </div>
+                    </SectionCard>
+                  )}
 
-            {/* Columna 3 · Información complementaria */}
-            {hasExtra && (
-              <div className="space-y-4 sm:space-y-5">
-                {profile.additional_info && (
-                  <SectionCard icon={FileText} title="Información adicional">
-                    <p className="break-words rounded-xl border border-border bg-brand-50/50 p-3.5 text-base leading-relaxed text-neutral-900">
-                      {profile.additional_info}
-                    </p>
-                  </SectionCard>
-                )}
+                  {isEmpty && (
+                    <motion.div variants={item} className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-text-secondary shadow-card">
+                      <AlertCircle className="mx-auto mb-3 h-6 w-6 opacity-50" aria-hidden="true" />
+                      <p>El titular no ha compartido información pública.</p>
+                      <p className="mt-2 text-xs">Si es una emergencia, llama al {EMERGENCY_NUMBER}.</p>
+                    </motion.div>
+                  )}
+                </div>
+              )}
 
-                {hasOther && (
-                  <SectionCard icon={IdCard} title="Otros datos">
-                    <div className="grid gap-2.5 sm:grid-cols-2">
-                      {profile.date_of_birth && <StatItem compact icon={Calendar} label="Fecha de nacimiento" value={dob.text} />}
-                      {profile.document_number && <StatItem compact icon={IdCard} label="Documento" value={profile.document_number} />}
-                      {profile.insurance_company && <StatItem compact icon={Shield} label="Seguro médico" value={profile.insurance_company} />}
-                      {profile.insurance_policy_number && (
-                        <StatItem compact icon={IdCard} label="Póliza de seguro" value={profile.insurance_policy_number} />
+              {/* Columna 2 · Datos médicos */}
+              {hasVitals && (
+                <div className="space-y-4 sm:space-y-5">
+                  <SectionCard icon={Stethoscope} title="Datos médicos">
+                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                      {medical.allergies && (
+                        <div className="sm:col-span-2 lg:col-span-1">
+                          <StatItem icon={AlertTriangle} label="Alergias" value={medical.allergies} alert />
+                        </div>
                       )}
-                      {profile.primary_doctor_name && <StatItem compact icon={User} label="Médico tratante" value={profile.primary_doctor_name} />}
-                      {profile.primary_doctor_phone && (
-                        <StatItem
-                          compact
-                          icon={Phone}
-                          label="Teléfono del médico"
-                          value={profile.primary_doctor_phone}
-                          href={`tel:${cleanPhone(profile.primary_doctor_phone)}`}
-                        />
+                      {medical.medical_conditions && (
+                        <StatItem icon={Stethoscope} label="Condiciones médicas" value={medical.medical_conditions} />
                       )}
-                      {hasHeight && <StatItem compact icon={Ruler} label="Estatura" value={`${medical.height_cm} cm`} />}
-                      {hasWeight && <StatItem compact icon={Scale} label="Peso" value={`${medical.weight_kg} kg`} />}
+                      {medical.medications && <StatItem icon={Pill} label="Medicamentos" value={medical.medications} />}
+                      {medical.medical_devices && (
+                        <StatItem icon={Settings} label="Dispositivos médicos" value={medical.medical_devices} />
+                      )}
+                      {isPregnant && <StatItem icon={Baby} label="Embarazo" value="Sí" />}
                     </div>
                   </SectionCard>
-                )}
-              </div>
-            )}
-          </div>
+                </div>
+              )}
+
+              {/* Columna 3 · Información complementaria */}
+              {hasExtra && (
+                <div className="space-y-4 sm:space-y-5">
+                  {profile.additional_info && (
+                    <SectionCard icon={FileText} title="Información adicional">
+                      <p className="break-words rounded-xl border border-border bg-brand-50/50 p-3.5 text-base leading-relaxed text-neutral-900">
+                        {profile.additional_info}
+                      </p>
+                    </SectionCard>
+                  )}
+
+                  {hasOther && (
+                    <SectionCard icon={IdCard} title="Otros datos">
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        {profile.date_of_birth && <StatItem compact icon={Calendar} label="Fecha de nacimiento" value={dob.text} />}
+                        {profile.document_number && <StatItem compact icon={IdCard} label="Documento" value={profile.document_number} />}
+                        {profile.insurance_company && <StatItem compact icon={Shield} label="Seguro médico" value={profile.insurance_company} />}
+                        {profile.insurance_policy_number && (
+                          <StatItem compact icon={IdCard} label="Póliza de seguro" value={profile.insurance_policy_number} />
+                        )}
+                        {profile.primary_doctor_name && <StatItem compact icon={User} label="Médico tratante" value={profile.primary_doctor_name} />}
+                        {profile.primary_doctor_phone && (
+                          <StatItem
+                            compact
+                            icon={Phone}
+                            label="Teléfono del médico"
+                            value={profile.primary_doctor_phone}
+                            href={`tel:${cleanPhone(profile.primary_doctor_phone)}`}
+                          />
+                        )}
+                        {hasHeight && <StatItem compact icon={Ruler} label="Estatura" value={`${medical.height_cm} cm`} />}
+                        {hasWeight && <StatItem compact icon={Scale} label="Peso" value={`${medical.weight_kg} kg`} />}
+                      </div>
+                    </SectionCard>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Aviso y puerta de entrada a la marca */}
           <motion.footer variants={item} className="rounded-2xl border border-border bg-white p-4 text-center shadow-card sm:p-5">

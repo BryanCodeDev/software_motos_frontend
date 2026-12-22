@@ -9,7 +9,7 @@ import { PageTitle, PageLoader } from '../../components/DashPage';
 import {
   User, Image as ImageIcon, AlertTriangle, Stethoscope, Pill, FileText, Save, EyeOff, Eye,
   Calendar, Ruler, Scale, Baby, Settings, Phone, Shield, IdCard, Heart, Droplet, Bell,
-  Sparkles, ArrowRight, RotateCcw,
+  Sparkles, ArrowRight, RotateCcw, Building, Briefcase, Mail,
 } from 'lucide-react';
 
 const panel = 'rounded-2xl border border-border bg-white shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]';
@@ -35,9 +35,24 @@ const fieldDefs = [
   { key: 'insurance_policy_number', label: 'Afiliación o póliza', icon: IdCard, category: 'Seguro y notas', sensitive: true },
   { key: 'additional_info', label: 'Información adicional', icon: FileText, category: 'Seguro y notas', sensitive: false },
   { key: 'emergency_note', label: 'Nota de emergencia', icon: Bell, category: 'Seguro y notas', sensitive: false },
+
+  /* Perfil empresarial (presentación y operación) */
+  { key: 'company_name', label: 'Empresa o razón social', icon: Building, category: 'Empresa y operación', sensitive: false },
+  { key: 'job_title', label: 'Cargo o función', icon: Briefcase, category: 'Empresa y operación', sensitive: false },
+  { key: 'department', label: 'Área o departamento', icon: Briefcase, category: 'Empresa y operación', sensitive: false },
+  { key: 'employee_code', label: 'Código interno del empleado', icon: IdCard, category: 'Empresa y operación', sensitive: true },
+  { key: 'work_location', label: 'Sede o lugar de trabajo', icon: Building, category: 'Empresa y operación', sensitive: false },
+  { key: 'mobile_phone', label: 'Número de móvil', icon: Phone, category: 'Empresa y operación', sensitive: true },
+  { key: 'vehicle_plate', label: 'Placa del vehículo', icon: IdCard, category: 'Empresa y operación', sensitive: false },
+  { key: 'vehicle_type', label: 'Tipo de vehículo', icon: Briefcase, category: 'Empresa y operación', sensitive: false },
+  { key: 'vehicle_internal_id', label: 'Identificación interna del vehículo', icon: IdCard, category: 'Empresa y operación', sensitive: false },
+  { key: 'corporate_phone', label: 'Teléfono corporativo', icon: Phone, category: 'Empresa y operación', sensitive: false },
+  { key: 'corporate_email', label: 'Correo corporativo', icon: Mail, category: 'Empresa y operación', sensitive: false },
+  { key: 'company_contact_person', label: 'Contacto o responsable de la empresa', icon: User, category: 'Empresa y operación', sensitive: true },
+  { key: 'operational_notes', label: 'Observaciones operativas', icon: FileText, category: 'Empresa y operación', sensitive: false },
 ];
 
-const categories = ['Identificación', 'Salud', 'Seguro y notas'];
+const categories = ['Identificación', 'Salud', 'Seguro y notas', 'Empresa y operación'];
 
 const ESSENTIAL_KEYS = [
   'display_name', 'blood_type', 'allergies', 'medical_conditions', 'medications', 'medical_devices', 'emergency_note',

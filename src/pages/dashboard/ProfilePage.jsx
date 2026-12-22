@@ -12,12 +12,13 @@ import Modal from '../../components/Modal';
 import {
   User, Users, Dog, Plus, QrCode, Package, AlertTriangle, RefreshCw, Loader2, Power, ArrowRight,
   Camera, Check, ArrowLeft, ArrowRight as ArrowRight2, Eye, EyeOff, RotateCcw, Save, Trash2,
-  Edit2,
+  Edit2, Briefcase,
 } from 'lucide-react';
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const VEHICLE_TYPES = ['Motocicleta', 'Automóvil', 'Camioneta', 'Camión', 'Bus o vehículo de transporte', 'Otro'];
 
 const panel = 'rounded-2xl border border-border bg-white shadow-[0_12px_40px_-20px_rgba(159,18,57,0.25)]';
 
@@ -41,6 +42,21 @@ const fields = [
   { key: 'insurance_policy_number', label: 'Afiliación o póliza', category: 'otros', input: 'text', inputMode: 'numeric', placeholder: '123456789' },
   { key: 'emergency_note', label: 'Nota de emergencia', category: 'otros', input: 'textarea', placeholder: 'Lo primero que debe leer el personal de salud', recommended: true },
   { key: 'additional_info', label: 'Algo más que deban saber', category: 'otros', input: 'textarea', placeholder: 'Cualquier dato útil en una emergencia' },
+
+  /* ── Perfil empresarial (presentación y operación) ── */
+  { key: 'company_name', label: 'Empresa o razón social', category: 'empresarial', input: 'text', placeholder: 'Ej.: Transportes del Norte S.A.S.', wide: true, modality: 'business' },
+  { key: 'job_title', label: 'Cargo o función', category: 'empresarial', input: 'text', placeholder: 'Ej.: conductor de reparto', modality: 'business' },
+  { key: 'department', label: 'Área o departamento', category: 'empresarial', input: 'text', placeholder: 'Ej.: logística', modality: 'business' },
+  { key: 'employee_code', label: 'Código interno del empleado', category: 'empresarial', input: 'text', inputMode: 'numeric', placeholder: 'Em-0247', modality: 'business' },
+  { key: 'work_location', label: 'Sede o lugar de trabajo', category: 'empresarial', input: 'text', placeholder: 'Ej.: bodega principal', modality: 'business' },
+  { key: 'mobile_phone', label: 'Número de móvil', category: 'empresarial', input: 'tel', inputMode: 'numeric', placeholder: '300 000 0000', wide: true, modality: 'business' },
+  { key: 'vehicle_plate', label: 'Placa del vehículo', category: 'empresarial', input: 'text', placeholder: 'ABC 123', modality: 'business' },
+  { key: 'vehicle_type', label: 'Tipo de vehículo', category: 'empresarial', input: 'select', options: VEHICLE_TYPES, modality: 'business' },
+  { key: 'vehicle_internal_id', label: 'Identificación interna del vehículo', category: 'empresarial', input: 'text', placeholder: 'Unidad 42', modality: 'business' },
+  { key: 'corporate_phone', label: 'Teléfono corporativo', category: 'empresarial', input: 'tel', inputMode: 'numeric', placeholder: '601 234 5678', modality: 'business' },
+  { key: 'corporate_email', label: 'Correo corporativo', category: 'empresarial', input: 'email', placeholder: 'juan@empresa.com', wide: true, modality: 'business' },
+  { key: 'company_contact_person', label: 'Contacto o responsable de la empresa', category: 'empresarial', input: 'text', placeholder: 'Nombre del responsable', wide: true, modality: 'business' },
+  { key: 'operational_notes', label: 'Observaciones operativas', category: 'empresarial', input: 'textarea', placeholder: 'Cualquier dato útil de operación', modality: 'business' },
 ];
 
 const SAVED_KEYS = fields.map((f) => f.key);
@@ -174,9 +190,16 @@ export const ProfilePage = () => {
   const [dirty, setDirty] = useState(false);
   const [errors, setErrors] = useState({});
   const [tab, setTab] = useState(sections[0].id);
+  const [modality, setModality] = useState('person');
   const [visMap, setVisMap] = useState({});
   const [visReady, setVisReady] = useState(false);
   const [visBusy, setVisBusy] = useState(null);
+
+  const visibleSections = useMemo(() => [
+    ...sections,
+    ...(modality === 'business' ? [{ id: 'empresarial', title: 'Empresa y operación' }] : []),
+  ], [modality]);
+
   const [accountEdit, setAccountEdit] = useState(false);
 
   const markDirty = useCallback(() => setDirty(true), []);
@@ -219,7 +242,8 @@ export const ProfilePage = () => {
           }));
           const next = { ...emptyForm, ...loaded, photo_url: p.photo_url || '', photoFile: null, profile_id: p.id || '' };
           setForm(next);
-          snapshotRef.current = { form: next, photo: p.photo_url || null };
+          setModality(p.profile_modality || 'person');
+          snapshotRef.current = { form: next, photo: p.photo_url || null, modality: p.profile_modality || 'person' };
           if (p.photo_url) setPhotoPreview(p.photo_url);
           setDirty(false);
         }
@@ -241,7 +265,15 @@ export const ProfilePage = () => {
     const prevMap = visMap;
     const nextMap = { ...visMap, [key]: !visMap[key] };
     setVisMap(nextMap); setVisBusy(key);
-    try { await api.patch('/privacy/me', { settings: nextMap }); }
+    try {
+      const profileId = form.profile_id;
+      const settings = Object.entries(nextMap).map(([field_name, is_public]) => ({
+        profile_id: profileId,
+        field_name,
+        is_public: is_public === true,
+      }));
+      await api.patch('/privacy/me', { settings });
+    }
     catch { setVisMap(prevMap); toast.error('No se pudo cambiar la visibilidad.'); }
     finally { setVisBusy(null); }
   };
@@ -261,7 +293,7 @@ export const ProfilePage = () => {
 
   const setValue = (key) => (value) => { setForm((prev) => ({ ...prev, [key]: value })); if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined })); markDirty(); };
 
-  const discard = () => { const snap = snapshotRef.current; setForm({ ...snap.form, photoFile: null }); setPhotoPreview(snap.photo); setErrors({}); setDirty(false); toast.info('Cambios descartados'); };
+  const discard = () => { const snap = snapshotRef.current; setForm({ ...snap.form, photoFile: null }); setPhotoPreview(snap.photo); setModality(snap.modality); setErrors({}); setDirty(false); toast.info('Cambios descartados'); };
 
   const uploadPhotoFile = async () => {
     if (!form.photoFile) return form.photo_url;
@@ -278,6 +310,7 @@ export const ProfilePage = () => {
     try {
       const payload = {};
       SAVED_KEYS.forEach((k) => { const v = form[k]; payload[k] = typeof v === 'boolean' ? v : v || null; });
+      payload.profile_modality = modality;
       const snapshotPhoto = snapshotRef.current?.photo || null;
       const photoRemoved = !form.photoFile && snapshotPhoto && form.photo_url === '';
       // Solo incluir photo_url si hay un archivo nuevo (subido) o se está eliminando explícitamente.
@@ -292,7 +325,7 @@ export const ProfilePage = () => {
       let nextForm = { ...form, photoFile: null };
       let nextPhoto = photoPreview;
       if (res.data.profile) { nextPhoto = res.data.profile.photo_url || null; nextForm = { ...form, photo_url: res.data.profile.photo_url || '', photoFile: null }; setPhotoPreview(nextPhoto); }
-      setForm(nextForm); snapshotRef.current = { form: nextForm, photo: nextPhoto }; setErrors({}); setDirty(false);
+      setForm(nextForm); snapshotRef.current = { form: nextForm, photo: nextPhoto, modality }; setErrors({}); setDirty(false);
       await refreshUser();
       toast.success('Perfil guardado');
     } catch (error) {
@@ -486,9 +519,36 @@ export const ProfilePage = () => {
 
         {accountEdit ? (
           <form ref={formRef} onSubmit={handleSubmit} noValidate className={`${panel} p-5 sm:p-6 space-y-4`}>
+            {/* Selector de tipo de perfil: persona natural o perfil empresarial. */}
+            <div className="mb-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">Tipo de perfil</p>
+              <div role="radiogroup" aria-label="Tipo de perfil" className="grid gap-2 sm:grid-cols-2">
+                {[
+                  { value: 'person', label: 'Persona natural', icon: User, desc: 'Presentación personal estándar.' },
+                  { value: 'business', label: 'Perfil empresarial', icon: Briefcase, desc: 'Información laboral, operativa y de emergencia.' },
+                ].map((t) => {
+                  const active = modality === t.value;
+                  const Icon = t.icon;
+                  return (
+                    <button key={t.value} type="button" role="radio" aria-checked={active} onClick={() => { setModality(t.value); setTab('identificacion'); markDirty(); }} className={`focus-ring flex flex-col items-start gap-2 rounded-xl border p-4 text-left transition-colors ${active ? 'border-brand-500 bg-brand-50' : 'border-border bg-white hover:border-brand-500/40'}`}>
+                      <div className="flex items-center gap-2">
+                        <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-full ${active ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-500'}`}><Icon size={20} aria-hidden="true" /></span>
+                        <div>
+                          <span className="block text-base font-semibold text-neutral-900">{t.label}</span>
+                          <span className="block text-xs text-text-secondary">{t.desc}</span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              {modality === 'business' && (
+                <p className="mt-2 text-xs text-text-secondary">Completa la sección Empresa y operación con los datos que deseas compartir. Puedes cambiar la modalidad en cualquier momento sin perder tu información.</p>
+              )}
+            </div>
             <div role="tablist" aria-label="Secciones de la cuenta" className="custom-scrollbar flex gap-1.5 overflow-x-auto rounded-xl border border-border bg-white p-1.5 mb-4">
-              {sections.map((s) => {
-                const list = fields.filter((f) => f.category === s.id);
+              {visibleSections.map((s) => {
+                const list = fields.filter((f) => f.category === s.id && (!f.modality || f.modality === modality));
                 const done = list.filter(isFilled).length;
                 const active = tab === s.id;
                 return (
@@ -499,7 +559,7 @@ export const ProfilePage = () => {
               })}
             </div>
             <section role="tabpanel" className="grid gap-4 sm:grid-cols-2">
-              {fields.filter((f) => f.category === tab).map((f) => (
+              {fields.filter((f) => f.category === tab && (!f.modality || f.modality === modality)).map((f) => (
                 <Field key={f.key} f={f} value={form[f.key]} error={errors[f.key]} onValue={setValue(f.key)} vis={vis} />
               ))}
             </section>
@@ -526,6 +586,13 @@ export const ProfilePage = () => {
               <p className="text-xs font-medium text-text-secondary mb-2">QR de emergencia</p>
               <p className="text-sm font-semibold text-neutral-900">Consúltalo en Mi QR</p>
               <Link to={routes.dashboardQr} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-500 hover:text-brand-600"><ArrowRight2 size={14} aria-hidden="true" /> Ir a Mi QR</Link>
+            </div>
+            <div className={`${panel} p-4 sm:col-span-2 lg:col-span-2`}>
+              <p className="text-xs font-medium text-text-secondary mb-2">Modalidad de perfil</p>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${modality === 'business' ? 'bg-brand-500/10 text-brand-600 border border-brand-500/20' : 'bg-neutral-100 text-text-secondary border border-neutral-200'}`}>
+                {modality === 'business' ? <Briefcase size={12} aria-hidden="true" /> : <User size={12} aria-hidden="true" />}
+                {modality === 'business' ? 'Perfil empresarial' : 'Persona natural'}
+              </span>
             </div>
           </div>
         )}
